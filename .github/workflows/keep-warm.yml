@@ -1,0 +1,21 @@
+name: keep-warm
+
+# 복깨비 사이트(bokggaebi.com) 서버가 잠들지 않게 10분마다 첫 화면을 한 번 열고,
+# 응답 시간을 기록합니다. (Actions 탭 > keep-warm 실행 기록에서 확인)
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping bokggaebi.com
+        run: |
+          for url in "https://www.bokggaebi.com/"; do
+            curl -s -o /dev/null -L --max-time 60 \
+              -w "$(date -u +%FT%TZ) status=%{http_code} first_byte=%{time_starttransfer}s total=%{time_total}s $url\n" \
+              "$url" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
