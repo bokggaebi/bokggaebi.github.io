@@ -349,6 +349,37 @@
     }, 300);
   })();
 
+  // 표지에서 '시작하기'를 누르면, 로그인 안 한 손님에게 카카오 팝업을 먼저 띄움 (조선사주 방식)
+  function showStartLogin(pid, p) {
+    if (document.getElementById('bkbSheet')) return;
+    if (!document.getElementById('bkbFcss')) { var st = document.createElement('style'); st.id = 'bkbFcss'; st.textContent = CSS; document.head.appendChild(st); }
+    var back = '/f/' + pid;
+    var d = document.createElement('div'); d.id = 'bkbSheet';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;font-family:Pretendard,"Noto Sans KR",sans-serif');
+    d.innerHTML = '<div style="position:relative;width:100%;max-width:480px;background:#0b1022;border-radius:24px 24px 0 0;padding:34px 22px 26px;color:#eef1ff;text-align:center;border-top:1px solid rgba(255,214,120,.3)">' +
+      '<button id="bkbSheetX" aria-label="닫기" style="position:absolute;right:14px;top:12px;background:none;border:0;color:#aab3d9;font-size:26px;cursor:pointer">×</button>' +
+      '<div style="font-size:12px;letter-spacing:2px;color:#ffd678">무료 · 하루 한 개</div>' +
+      '<div style="font-size:15px;color:#c4cbef;margin-top:14px">카카오 채널 추가하면</div>' +
+      '<div style="font-size:23px;font-weight:900;margin:4px 0 8px">' + esc(p.name) + ' 무료 풀이가 바로 열려</div>' +
+      '<div style="font-size:13px;color:#aab3d9;line-height:1.6;margin-bottom:20px">매일 다른 무료 사주가 하나씩 열려.<br>로그인하면 이 화면으로 바로 돌아와.</div>' +
+      '<a id="bkbSheetGo" href="/auth/kakao/start?next=' + encodeURIComponent(back) + '" style="display:block;padding:16px;border-radius:14px;background:#fee500;color:#191600;font-weight:800;font-size:16px;text-decoration:none">카카오로 3초 만에 시작하기</a></div>';
+    document.body.appendChild(d);
+    document.getElementById('bkbSheetX').onclick = function () { d.remove(); };
+    d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
+    document.getElementById('bkbSheetGo').addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: back, t: Date.now() })); });
+    track('bkb_free_login_start', { product: p.key });
+  }
+  document.addEventListener('click', function (e) {
+    var pid = pidNow(), p = P[pid];
+    if (!p || !p.ready || isOutro() || TEST) return;
+    if (/[?&]step=/.test(location.search) && !/[?&]step=step_intro/.test(location.search)) return;
+    var b = e.target && e.target.closest ? e.target.closest('button,a') : null;
+    if (!b || !/시작하기/.test(b.innerText || '') || b.id === 'bkbSheetGo') return;
+    if (member()) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    showStartLogin(pid, p);
+  }, true);
+
   var last = '';
   setInterval(function () { var u = location.pathname + location.search; if (u !== last) { last = u; run(); } }, 300);
   run();
