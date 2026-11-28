@@ -11,7 +11,7 @@
   var IMG = 'https://bokggaebi.github.io/free/';     // 결과지 그림 올린 곳
   var LIFE = '/f/cmv85zscr000102nxyyipsvrq';         // 평생사주
   var CHANNEL = 'https://pf.kakao.com/_yHxmaX/chat';   // 복깨비 카카오 채널 채팅방
-  var TODAY = '/?bkbfree=today';                       // 채널 메뉴 '오늘의 무료 풀이' 주소
+  var TODAY = '/library?bkbfree=today';                       // 채널 메뉴 '오늘의 무료 풀이' 주소
 
   // 무료 상품 10개 (ready: 결과지까지 완성된 상품만 결제 화면을 가로챔)
   var P = {
