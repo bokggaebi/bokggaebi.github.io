@@ -429,9 +429,9 @@
     d.innerHTML = '<div style="position:relative;width:100%;max-width:420px;max-height:96vh;overflow:auto;background:#0b0b1f;border-radius:26px;color:#eef1ff;text-align:center;border:1px solid rgba(255,214,120,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
       '<button id="bkbSheetX" aria-label="닫기" style="position:absolute;right:10px;top:10px;z-index:3;background:rgba(0,0,0,.4);border:0;border-radius:50%;width:38px;height:38px;color:#fff;font-size:26px;line-height:38px;cursor:pointer">×</button>' +
       '<div style="position:relative;width:100%;aspect-ratio:4/5;background:#0b0b1f url(' + IMG + 'kakao_popup.webp?v=1) center top/cover no-repeat;border-radius:26px 26px 0 0">' +
-      '<div style="position:absolute;left:0;right:0;bottom:5%;padding:0 18px">' +
-      '<div style="font-size:18px;color:#c4cbef">카카오 채널 추가하면</div>' +
-      '<div style="font-size:27px;font-weight:900;line-height:1.35;margin-top:4px">' + esc(p.name) + ' 무료 풀이<br><span style="color:#ffd678">매일 하나씩 바로 열려!</span></div>' +
+      '<div style="position:absolute;left:0;right:0;bottom:3%;padding:0 18px">' +
+      '<div style="font-size:15px;color:#c4cbef">카카오 채널 추가하면</div>' +
+      '<div style="font-size:24px;font-weight:900;line-height:1.3;margin-top:2px">' + esc(p.name) + ' 무료 풀이<br><span style="color:#ffd678">매일 하나씩 바로 열려!</span></div>' +
       '</div></div>' +
       '<div style="padding:4px 20px 22px"><a id="bkbSheetGo" href="/auth/kakao/start?next=' + encodeURIComponent(back) + '" style="display:block;padding:19px;border-radius:16px;background:#fee500;color:#191600;font-weight:900;font-size:18px;text-decoration:none">💬 카카오로 3초 만에 시작하기</a></div></div>';
     document.body.appendChild(d);
