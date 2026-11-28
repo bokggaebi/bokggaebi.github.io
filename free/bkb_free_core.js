@@ -4,7 +4,7 @@
  */
 (function () {
   if (window.__bkbFreeEngine) return; window.__bkbFreeEngine = 1;
-  var NEW = 'https://bkb-free.slpluson.workers.dev';
+  var NEW = 'https://free.bokggaebi.com';
   var MAP = {
     'cmwzrrm9n000207jjljpi18x7': '/p/bangjeon',   // 방전사주 (완성)
     'cmwzrv84l000708l2v9gzmqaq': '/', 'cmwzrses8000607jjm8zqmxpl': '/', 'cmwzrsmmx000207jvbg5jsqkr': '/',
