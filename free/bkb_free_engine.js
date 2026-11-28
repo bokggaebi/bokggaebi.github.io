@@ -5,7 +5,7 @@
  * - 풀이 글: 중간 서버(Cloudflare) → Claude API. WORKER 주소가 비어 있으면 시험 문구로 표시
  */
 (function () {
-  if (window.__bkbFree) return; window.__bkbFree = 1;
+  if (window.__bkbFreeEngine) return; window.__bkbFreeEngine = 1;
 
   var WORKER = '';                                   // 중간 서버 주소 (만든 뒤 넣음)
   var IMG = 'https://bokggaebi.github.io/free/';     // 결과지 그림 올린 곳
@@ -18,6 +18,7 @@
       ready: true, key: 'bangjeon', name: '방전사주', hook: '배터리 1%, 충전해도 안 차는 이유',
       video: 'https://loisznqcftphaidyqtsp.supabase.co/storage/v1/object/public/site-assets/sites/cmur3lvcu000004ieqqc3w5x7/1608f4c4-1b17-4781-b723-32b44909aee2.mp4',
       loading: ['네 여덟 글자를 펼치는 중이야', '힘이 새는 자리를 찾고 있어', '다시 차오르는 방법을 고르는 중이야'],
+      hello: '네가 왜 이렇게 지쳤는지,<br>답은 이미 네 여덟 글자 안에 있어.',
       choices: ['일, 끝나도 끝난 게 아니야', '사람, 만나고 오면 녹초야', '돈 걱정, 머리가 쉴 틈이 없어', '나 자신, 자꾸 나를 몰아붙여', '모르겠어, 그냥 다 귀찮아'],
       sections: ['나는 왜 쉬어도 지칠까', '내 힘을 몰래 갉아먹는 것', '다시 힘이 차오르는 나만의 방법'],
       imgs: ['bangjeon_r1.webp', 'bangjeon_r2.webp', 'bangjeon_r3.webp']
@@ -123,7 +124,7 @@
     '#bkbF .btn{display:block;margin:12px 18px;padding:16px;border-radius:14px;background:#d6231f;color:#fff;text-align:center;font-weight:800;font-size:16px;text-decoration:none;border:0;width:calc(100% - 36px);cursor:pointer}' +
     '#bkbF .btn.ghost{background:transparent;border:1px solid rgba(255,214,120,.5);color:#ffd678}#bkbF .btn.kakao{background:#fee500;color:#191600}' +
     '#bkbF .end{margin:34px 14px 0;padding:22px 16px;border-radius:22px;background:linear-gradient(160deg,#2a1530,#141a3a);border:1px solid rgba(255,214,120,.3)}#bkbF .end h4{margin:0 0 6px;font-size:18px}#bkbF .end p{margin:0 0 6px;color:#c4cbef;font-size:14px;line-height:1.6}#bkbF .end .btn{margin:12px 0 0;width:100%}' +
-    '#bkbF .tm{margin:28px 0 0 18px;font-size:17px;font-weight:800}#bkbF .row{display:flex;gap:10px;overflow-x:auto;padding:12px 18px 4px}' +
+    '#bkbF .tm{margin:28px 0 0 18px;font-size:17px;font-weight:800}#bkbF .row{display:flex;gap:10px;overflow-x:auto;padding:12px 18px 4px;scrollbar-width:none}#bkbF .row::-webkit-scrollbar{display:none}' +
     '#bkbF .mini{flex:0 0 150px;min-height:110px;border-radius:16px;padding:14px;background:linear-gradient(160deg,#1e2a5c,#0d1330);border:1px solid rgba(255,255,255,.1);color:#fff;text-decoration:none}#bkbF .mini b{display:block;font-size:15px;margin-bottom:6px}#bkbF .mini span{font-size:12px;color:#aab3d9;line-height:1.5}#bkbF .mini i{font-style:normal;font-size:11px;color:#ffd678}' +
     '#bkbF .ld{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}#bkbF .ld small{color:#ffd678;letter-spacing:2px;font-size:12px}#bkbF .ld h2{font-size:19px;margin:12px 0 26px}' +
     '#bkbF .bar{width:80%;max-width:340px;height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}#bkbF .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd678,#d6231f);transition:width .6s}#bkbF .pct{margin-top:10px;font-size:12px;color:#aab3d9}' +
@@ -224,7 +225,7 @@
     var secs = splitSections(txt);
     var h = '<div class="w">' + top(p.name) +
       '<div class="cover"><video src="' + esc(p.video) + '" autoplay muted loop playsinline></video><div class="t"><small>' + esc(name) + '의 무료 사주</small><h1>' + esc(p.name) + '</h1><p>' + esc(p.hook) + '</p></div></div>' +
-      '<div class="hi"><b>' + esc(name) + '</b>, 왔구나. 네가 왜 이렇게 지쳤는지,<br>답은 이미 네 여덟 글자 안에 있어.</div>' +
+      '<div class="hi"><b>' + esc(name) + '</b>, 왔구나. ' + (p.hello || '') + '</div>' +
       wongukHtml(name, S);
     for (var i = 0; i < 3; i++) {
       h += '<div class="sec"><img src="' + IMG + p.imgs[i] + '" alt="" loading="lazy"><div class="n">0' + (i + 1) + '</div><h3>' + esc(p.sections[i]) + '</h3>' +
@@ -250,6 +251,7 @@
   function run() {
     var pid = pidNow(), p = P[pid];
     if (!p || !p.ready || !isOutro()) { if (root && !isOutro()) close(); return; }
+    if (!WORKER && !TEST) return;   // 안전장치: 중간 서버 연결 전에는 손님 화면에 아무것도 안 함
     if (running) return; running = true;
     open().innerHTML = '<div class="w"><div class="ld"><div class="bar"><i style="width:5%"></i></div></div></div>';
 
@@ -285,7 +287,7 @@
         track('bkb_free_done', { product: p.key });
       };
 
-      if (!WORKER) { setTimeout(function () { finish(sampleText(name)); }, TEST ? 2500 : 4000); return; }
+      if (!WORKER || ls('bkb_free_sample') === '1') { setTimeout(function () { finish(sampleText(name)); }, TEST ? 2500 : 4000); return; }
 
       fetch(WORKER, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
