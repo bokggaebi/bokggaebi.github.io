@@ -7,7 +7,7 @@
 (function () {
   if (window.__bkbFreeEngine) return; window.__bkbFreeEngine = 1;
 
-  var WORKER = '';                                   // 중간 서버 주소 (만든 뒤 넣음)
+  var WORKER = 'https://bkb-free.netlify.app/api/free';                                   // 중간 서버 주소 (만든 뒤 넣음)
   var IMG = 'https://bokggaebi.github.io/free/';     // 결과지 그림 올린 곳
   var LIFE = '/f/cmv85zscr000102nxyyipsvrq';         // 평생사주
 
