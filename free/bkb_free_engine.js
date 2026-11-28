@@ -422,11 +422,19 @@
     if (Date.now() - r.t > 600000) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
     if (location.pathname + location.search === r.u) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
     if (/^\/auth\//.test(location.pathname)) return;
+    // 로그인 후 홈에 떨어지면 홈·팝업이 비치지 않게 바로 가림막을 씌움
+    var cover = null;
+    if (location.pathname === '/' && !/bkbfree=/.test(location.search)) {
+      cover = document.createElement('div');
+      cover.setAttribute('style', 'position:fixed;inset:0;z-index:2147483646;background:#0b0b1f;color:#ffd678;display:flex;align-items:center;justify-content:center;font:700 17px Pretendard,"Noto Sans KR",sans-serif;text-align:center;line-height:1.6');
+      cover.innerHTML = '로그인 완료!<br><span style="color:#c4cbef;font-weight:500;font-size:15px">보던 풀이로 돌아가는 중…</span>';
+      (document.body || document.documentElement).appendChild(cover);
+    }
     var tries = 0;
     var chk = setInterval(function () {
       tries++;
       if (member()) { clearInterval(chk); try { localStorage.removeItem('bkb_free_return'); } catch (e) {} location.replace(r.u); }
-      else if (tries > 20) clearInterval(chk);
+      else if (tries > 20) { clearInterval(chk); if (cover) cover.remove(); try { localStorage.removeItem('bkb_free_return'); } catch (e) {} }
     }, 300);
   })();
 
@@ -434,7 +442,7 @@
   function showStartLogin(pid, p) {
     if (document.getElementById('bkbSheet')) return;
     if (!document.getElementById('bkbFcss')) { var st = document.createElement('style'); st.id = 'bkbFcss'; st.textContent = CSS; document.head.appendChild(st); }
-    var back = '/f/' + pid;
+    var back = '/f/' + pid + '?step=step_middle';
     var d = document.createElement('div'); d.id = 'bkbSheet';
     d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Pretendard,"Noto Sans KR",sans-serif');
     d.innerHTML = '<div style="position:relative;width:100%;max-width:420px;max-height:96vh;overflow:auto;background:#0b0b1f;border-radius:26px;color:#eef1ff;text-align:center;border:1px solid rgba(255,214,120,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
