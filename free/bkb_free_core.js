@@ -111,3 +111,61 @@
   new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(sched, 1000); sched();
 })();
+
+/* ── 쿠폰팩 1인 1회: 회원 보관함(타이탄 결제 기록) 수로 쿠폰 결정 ──
+   보관함 0개 → 첫 번째 3,000원 / 1개 → 두 번째 2,000원 / 2개 이상 → 쿠폰 없음
+   (기존 GTM 쿠폰 스크립트는 그대로 두고, 그 스크립트가 보는 표시만 맞춰 줌) */
+(function () {
+  if (window.__bkbOrderGate) return; window.__bkbOrderGate = 1;
+  var C1 = '복채 쿠폰팩 · 첫 번째 풀이 3,000원', C2 = '복채 쿠폰팩 · 두 번째 풀이 2,000원';
+  var LS = window.localStorage, SS = window.sessionStorage;
+  function g(k) { try { return LS.getItem(k); } catch (e) { return null; } }
+  function s(k, v) { try { if (v === null) LS.removeItem(k); else LS.setItem(k, v); } catch (e) {} }
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function count(html) {
+    if (html.indexOf('아직 보관된 리포트가 없습니다') > -1) return 0;
+    var n = 0;
+    try {
+      var d = new DOMParser().parseFromString(html, 'text/html'), m = d.querySelector('main') || d.body, seen = {};
+      var a = m.querySelectorAll('a[href]');
+      for (var i = 0; i < a.length; i++) { var h = a[i].getAttribute('href') || ''; if (/\/library\/|report|result/i.test(h) && !seen[h]) { seen[h] = 1; n++; } }
+    } catch (e) {}
+    return n > 0 ? n : 1; /* 비어 있지 않은데 셀 수 없으면 최소 1개로 봄 */
+  }
+  function apply(n) {
+    var w = null; try { w = JSON.parse(g('bkb_welcome') || 'null'); } catch (e) {}
+    if (n >= 2) {
+      if (w && w.issuedAt && !w.gate) { s('bkb_welcome_orig', JSON.stringify(w)); s('bkb_welcome', JSON.stringify({ issuedAt: Date.now() - 30 * 86400e3, member: true, gate: 1 })); }
+      s('bkb_pack1_used', '1');
+    } else {
+      if (w && w.gate) { var o = g('bkb_welcome_orig'); s('bkb_welcome', o); s('bkb_welcome_orig', null); }
+      s('bkb_pack1_used', n === 1 ? '1' : null);
+    }
+  }
+  function leafIs(t) { var a = document.querySelectorAll('main *'); for (var i = 0; i < a.length; i++) if (!a[i].children.length && (a[i].textContent || '').trim() === t) return true; return false; }
+  function fix(n) {
+    /* 결제 화면에 이미 잘못된 쿠폰이 들어가 있으면 빼서 다시 맞춰지게 함 */
+    if (!/[?&]step=step_outro/.test(location.search)) return;
+    var bad = (n >= 1 && leafIs(C1)) || (n >= 2 && leafIs(C2)) || (n === 0 && leafIs(C2));
+    if (!bad) return;
+    var b = document.querySelector('button[aria-label="할인 쿠폰 해제"]'); if (b) b.click();
+  }
+  var busy = false;
+  function run(force) {
+    if (busy || !member()) return;
+    var c = null; try { c = JSON.parse(SS.getItem('bkb_ord') || 'null'); } catch (e) {}
+    var pay = /[?&]step=step_outro/.test(location.search);
+    if (c && !force && Date.now() - c.t < (pay ? 15e3 : 60e3)) { apply(c.n); fix(c.n); return; }
+    busy = true;
+    fetch('/library', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+      busy = false; if (!h) return;
+      var n = count(h); try { SS.setItem('bkb_ord', JSON.stringify({ n: n, t: Date.now() })); } catch (e) {}
+      apply(n); fix(n);
+    }).catch(function () { busy = false; });
+  }
+  run(true);
+  setInterval(function () { run(false); }, 2000);
+})();
