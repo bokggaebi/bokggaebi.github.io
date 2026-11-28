@@ -145,7 +145,9 @@
     var next = location.pathname + location.search;
     open().innerHTML = '<div class="w">' + top(p.name) + '<div class="box"><h2>카카오로 시작하면<br><span style="color:#ffd678">무료 풀이가 바로 열려</span></h2>' +
       '<p>하루 한 개, 매일 다른 무료 사주가 열려.<br>로그인하면 방금 적은 내용 그대로 이어서 볼 수 있어.</p>' +
-      '<a class="btn kakao" href="/auth/kakao/start?next=' + encodeURIComponent(next) + '">카카오로 3초 만에 시작하기</a></div></div>';
+      '<a class="btn kakao" id="bkbKakao" href="/auth/kakao/start?next=' + encodeURIComponent(next) + '">카카오로 3초 만에 시작하기</a></div></div>';
+    var kb = document.getElementById('bkbKakao');
+    if (kb) kb.addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: next, t: Date.now() })); });
     track('bkb_free_login_wall', { product: p.key });
   }
 
@@ -313,6 +315,21 @@
       });
     });
   }
+
+  // 카카오 로그인 후 첫 화면으로 돌아오면, 보던 무료 사주 결과 화면으로 다시 보내기 (10분 안, 로그인된 경우만)
+  (function () {
+    var r; try { r = JSON.parse(ls('bkb_free_return') || 'null'); } catch (e) { r = null; }
+    if (!r || !r.u) return;
+    if (Date.now() - r.t > 600000) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
+    if (location.pathname + location.search === r.u) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
+    if (/^\/auth\//.test(location.pathname)) return;
+    var tries = 0;
+    var chk = setInterval(function () {
+      tries++;
+      if (member()) { clearInterval(chk); try { localStorage.removeItem('bkb_free_return'); } catch (e) {} location.replace(r.u); }
+      else if (tries > 20) clearInterval(chk);
+    }, 300);
+  })();
 
   var last = '';
   setInterval(function () { var u = location.pathname + location.search; if (u !== last) { last = u; run(); } }, 300);
