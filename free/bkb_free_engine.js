@@ -10,6 +10,8 @@
   var WORKER = 'https://bkb-free.netlify.app/api/free';                                   // 중간 서버 주소 (만든 뒤 넣음)
   var IMG = 'https://bokggaebi.github.io/free/';     // 결과지 그림 올린 곳
   var LIFE = '/f/cmv85zscr000102nxyyipsvrq';         // 평생사주
+  var CHANNEL = 'https://pf.kakao.com/_yHxmaX/chat';   // 복깨비 카카오 채널 채팅방
+  var TODAY = '/?bkbfree=today';                       // 채널 메뉴 '오늘의 무료 풀이' 주소
 
   // 무료 상품 10개 (ready: 결과지까지 완성된 상품만 결제 화면을 가로챔)
   var P = {
@@ -266,9 +268,77 @@
       '## 3\n너한테 필요한 건 더 긴 잠이 아니라 물 기운이야. 하루 20분, 휴대폰 없이 물 가까이 걷거나 따뜻한 물에 몸을 담가 봐. 머릿속 불이 가라앉아야 진짜 충전이 시작돼.\n\n그리고 일주일에 한 번은 아무하고도 약속 없는 저녁을 만들어. 그 저녁이 네 배터리를 다시 100%로 채우는 콘센트야.';
   }
 
+  // 풀이 완성 → 카카오 채널로 안내
+  function showDone(p, name) {
+    open().innerHTML = '<div class="w"><div class="box">' +
+      '<div style="font-size:46px">💌</div>' +
+      '<h2>' + esc(name) + ', 풀이가 완성됐어</h2>' +
+      '<p>카카오 채널 채팅방 아래 메뉴에서<br><b style="color:#ffd678">「오늘의 무료 풀이」</b>를 누르면 바로 열려.</p>' +
+      '<a class="btn kakao" id="bkbGoCh" href="' + CHANNEL + '" target="_blank" rel="noopener">카카오 채널에서 풀이 보기</a>' +
+      '<a href="' + TODAY + '" style="display:block;margin-top:18px;font-size:13px;color:#7f89b8;text-decoration:underline">채널이 안 열리면 여기서 바로 보기</a>' +
+      '</div></div>';
+    var g = document.getElementById('bkbGoCh');
+    if (g) g.addEventListener('click', function () { track('bkb_free_to_channel', { product: p.key }); });
+  }
+
+  // 결과 기록(저장된 것)으로 결과지 그리기
+  function showRecord(rec) {
+    var p = P[rec.pid];
+    if (!p) return false;
+    loadLunar(function (err) {
+      if (err) return;
+      var S = calcSaju(rec.fd || { birthDate: rec.birthDate, birthTime: rec.birthTime, gender: rec.gender });
+      render(rec.pid, p, rec.name || '너', S, rec.txt, true);
+      track('bkb_free_view', { product: p.key });
+    });
+    return true;
+  }
+
+  // 채널 메뉴 '오늘의 무료 풀이' 주소로 들어왔을 때
+  var todayBusy = false;
+  function runToday() {
+    if (todayBusy) return; todayBusy = true;
+    var day = today(), log = {};
+    try { log = JSON.parse(ls('bkb_free_log') || '{}'); } catch (e) {}
+    var rq = (location.search.match(/[?&]rid=([a-z0-9]+)/) || [])[1];
+    open().innerHTML = '<div class="w"><div class="ld"><div class="bar"><i style="width:30%"></i></div></div></div>';
+    if (!rq && log.d === day && log.txt && P[log.pid]) { showRecord(log); return; }
+    var fetchRid = function (rid) {
+      fetch(WORKER + '?rid=' + rid).then(function (r) { return r.ok ? r.json() : null; }).then(function (rec) {
+        if (rec && rec.txt && showRecord(rec)) { ls('bkb_free_log', JSON.stringify({ d: day, pid: rec.pid, txt: rec.txt, rid: rid, name: rec.name, fd: { birthDate: rec.birthDate, birthTime: rec.birthTime, gender: rec.gender } })); return; }
+        findForm('풀이를 찾지 못했어. 생년월일을 다시 확인해 줘.');
+      }).catch(function () { findForm('잠깐 연결이 불안정해. 다시 시도해 줘.'); });
+    };
+    if (rq) return fetchRid(rq);
+    var who = member();
+    if (!who) {
+      open().innerHTML = '<div class="w">' + top('오늘의 무료 풀이') + '<div class="box"><h2>카카오로 로그인하면<br><span style="color:#ffd678">오늘 본 풀이가 바로 열려</span></h2><p>풀이를 볼 때 쓴 카카오 계정으로 로그인해 줘.</p>' +
+        '<a class="btn kakao" id="bkbTodayLogin" href="/auth/kakao/start?next=' + encodeURIComponent(TODAY) + '">카카오로 3초 만에 로그인</a></div></div>';
+      var tl = document.getElementById('bkbTodayLogin');
+      if (tl) tl.addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: TODAY, t: Date.now() })); });
+      return;
+    }
+    function findForm(msg) {
+      open().innerHTML = '<div class="w">' + top('오늘의 무료 풀이') + '<div class="box"><h2>' + esc(who) + ', 오늘 본 풀이를 찾을게</h2><p>' + (msg || '풀이 볼 때 넣은 생년월일만 입력해 줘.') + '</p>' +
+        '<input id="bkbBirth" type="date" style="display:block;width:calc(100% - 36px);margin:0 18px 12px;padding:14px;border-radius:12px;border:1px solid rgba(255,214,120,.4);background:#121a3a;color:#fff;font-size:16px">' +
+        '<button class="btn" id="bkbFind">풀이 열기</button>' +
+        '<a class="btn ghost" href="/">오늘의 무료 사주 고르러 가기</a></div></div>';
+      document.getElementById('bkbFind').onclick = function () {
+        var b = document.getElementById('bkbBirth').value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(b)) return;
+        open().innerHTML = '<div class="w"><div class="ld"><div class="bar"><i style="width:50%"></i></div></div></div>';
+        fetch(WORKER + '?member=' + encodeURIComponent(who) + '&birth=' + b).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (j && j.rid) fetchRid(j.rid); else findForm('그 생년월일로 오늘 본 풀이가 없어. 다시 확인해 줘.');
+        }).catch(function () { findForm('잠깐 연결이 불안정해. 다시 시도해 줘.'); });
+      };
+    }
+    findForm();
+  }
+
   // ---------- 실행 ----------
   var running = false;
   function run() {
+    if (/[?&]bkbfree=today/.test(location.search)) { if (WORKER || TEST) runToday(); return; }
     var pid = pidNow(), p = P[pid];
     if (!p || !p.ready || !isOutro()) { if (root && !isOutro()) close(); return; }
     if (!WORKER && !TEST) return;   // 안전장치: 중간 서버 연결 전에는 손님 화면에 아무것도 안 함
@@ -299,11 +369,12 @@
       for (var k in ans) for (var q in ans[k]) { var m = String(ans[k][q]).match(/(\d+)$/); if (m && p.choices[+m[1] - 1]) choices.push(p.choices[+m[1] - 1]); }
       var worry = ''; for (var f in (fp.freeform || {})) worry += fp.freeform[f] + ' ';
 
+      var rid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       showLoading(p, name);
       track('bkb_free_start', { product: p.key });
       var finish = function (txt) {
-        ls('bkb_free_log', JSON.stringify({ d: day, pid: pid, txt: txt }));
-        render(pid, p, name, S, txt, true); running = false;
+        ls('bkb_free_log', JSON.stringify({ d: day, pid: pid, txt: txt, rid: rid, name: name, fd: { birthDate: fd.birthDate, birthTime: fd.birthTime, gender: fd.gender } }));
+        showDone(p, name); running = false;
         track('bkb_free_done', { product: p.key });
       };
 
@@ -311,7 +382,7 @@
 
       fetch(WORKER, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pid: pid, member: who || '', device: deviceId(), name: name, gender: fd.gender, saju: { text: S.text }, choices: choices, worry: worry.trim(), test: ls('bkb_free_testkey') || '' })
+        body: JSON.stringify({ pid: pid, rid: rid, member: who || '', device: deviceId(), name: name, gender: fd.gender, birthDate: String(fd.birthDate || '').split('|')[0], birthDateRaw: fd.birthDate, birthTime: fd.birthTime || '', saju: { text: S.text }, choices: choices, worry: worry.trim(), test: ls('bkb_free_testkey') || '' })
       }).then(function (r) {
         if (r.status === 429) { running = false; return showLimit(p, { pid: log.pid || pid }); }
         if (r.status === 401) { running = false; return showLogin(p); }
@@ -321,8 +392,7 @@
           return rd.read().then(function (x) {
             if (x.done) return finish(txt);
             txt += dec.decode(x.value, { stream: true });
-            if (first && /##[^\n]*\n[\s\S]{20,}/.test(txt)) first = false;
-            if (!first) render(pid, p, name, S, txt, false);
+
             return pump();
           });
         };
