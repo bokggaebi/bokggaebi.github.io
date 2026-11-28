@@ -72,8 +72,11 @@
   function fixMember() {
     var m = document.querySelector('main'); if (!m) return;
     var a = m.querySelectorAll('span'); for (var i = 0; i < a.length; i++) {
-      var t = a[i].textContent || '';
-      if (!a[i].__bkbfix && t.indexOf('님만을 위한 가입 할인') > -1 && a[i].children.length === 0) { a[i].__bkbfix = 1; a[i].style.whiteSpace = 'nowrap'; a[i].style.overflow = 'hidden'; a[i].style.textOverflow = 'ellipsis'; a[i].style.minWidth = '0'; if (a[i].parentElement) a[i].parentElement.style.gap = '8px'; }
+      var s = a[i], t = s.textContent || '';
+      if (s.children.length) continue;
+      if (t.indexOf('님만을 위한 가입 할인') > -1) { s.textContent = t.replace('님만을 위한 가입 할인', '님만을 위한 할인'); }
+      if (t.indexOf('님만을 위한 할인') > -1 && !s.__bkbfix) { s.__bkbfix = 1; s.style.whiteSpace = 'nowrap'; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; s.style.minWidth = '0'; if (s.parentElement) s.parentElement.style.gap = '8px'; }
+      if (t.indexOf('남은 시간') === 0 && !s.__bkbfix2) { s.__bkbfix2 = 1; s.style.whiteSpace = 'nowrap'; s.style.flex = '0 0 auto'; s.style.fontSize = '12px'; }
     }
   }
   function run() {
