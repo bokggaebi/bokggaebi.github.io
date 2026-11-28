@@ -426,15 +426,14 @@
     var back = '/f/' + pid;
     var d = document.createElement('div'); d.id = 'bkbSheet';
     d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Pretendard,"Noto Sans KR",sans-serif');
-    d.innerHTML = '<div style="position:relative;width:100%;max-width:440px;max-height:94vh;overflow:auto;background:#0b1022;border-radius:26px;color:#eef1ff;text-align:center;border:1px solid rgba(255,214,120,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
-      '<button id="bkbSheetX" aria-label="닫기" style="position:absolute;right:12px;top:10px;z-index:2;background:rgba(0,0,0,.35);border:0;border-radius:50%;width:38px;height:38px;color:#fff;font-size:26px;line-height:38px;cursor:pointer">×</button>' +
-      '<img src="' + IMG + 'kakao_popup.webp" alt="" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:26px 26px 0 0" onerror="this.remove()">' +
-      '<div style="padding:26px 22px 24px">' +
-      '<div style="font-size:13px;letter-spacing:2px;color:#ffd678">무료 · 하루 한 개</div>' +
-      '<div style="font-size:18px;color:#c4cbef;margin-top:14px">카카오 채널 추가하면</div>' +
-      '<div style="font-size:28px;font-weight:900;line-height:1.35;margin:6px 0 12px">' + esc(p.name) + '<br>무료 풀이가 바로 열려!</div>' +
-      '<div style="font-size:15px;color:#aab3d9;line-height:1.7;margin-bottom:24px">매일 다른 무료 사주가 하나씩 열려.<br>로그인하면 이 화면으로 바로 돌아와.</div>' +
-      '<a id="bkbSheetGo" href="/auth/kakao/start?next=' + encodeURIComponent(back) + '" style="display:block;padding:19px;border-radius:16px;background:#fee500;color:#191600;font-weight:900;font-size:18px;text-decoration:none">카카오로 3초 만에 시작하기</a></div></div>';
+    d.innerHTML = '<div style="position:relative;width:100%;max-width:420px;max-height:96vh;overflow:auto;background:#0b0b1f;border-radius:26px;color:#eef1ff;text-align:center;border:1px solid rgba(255,214,120,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
+      '<button id="bkbSheetX" aria-label="닫기" style="position:absolute;right:10px;top:10px;z-index:3;background:rgba(0,0,0,.4);border:0;border-radius:50%;width:38px;height:38px;color:#fff;font-size:26px;line-height:38px;cursor:pointer">×</button>' +
+      '<div style="position:relative;width:100%;aspect-ratio:4/5;background:#0b0b1f url(' + IMG + 'kakao_popup.webp?v=1) center top/cover no-repeat;border-radius:26px 26px 0 0">' +
+      '<div style="position:absolute;left:0;right:0;bottom:5%;padding:0 18px">' +
+      '<div style="font-size:18px;color:#c4cbef">카카오 채널 추가하면</div>' +
+      '<div style="font-size:27px;font-weight:900;line-height:1.35;margin-top:4px">' + esc(p.name) + ' 무료 풀이<br><span style="color:#ffd678">매일 하나씩 바로 열려!</span></div>' +
+      '</div></div>' +
+      '<div style="padding:4px 20px 22px"><a id="bkbSheetGo" href="/auth/kakao/start?next=' + encodeURIComponent(back) + '" style="display:block;padding:19px;border-radius:16px;background:#fee500;color:#191600;font-weight:900;font-size:18px;text-decoration:none">💬 카카오로 3초 만에 시작하기</a></div></div>';
     document.body.appendChild(d);
     document.getElementById('bkbSheetX').onclick = function () { d.remove(); };
     d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
