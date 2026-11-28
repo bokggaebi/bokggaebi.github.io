@@ -58,6 +58,20 @@
     var m = h.match(/currentMember\\?"\s*:\s*\{[^}]*?\\?"name\\?"\s*:\s*\\?"([^"\\]+)/);
     return m ? m[1] : null;
   }
+  function setRet(u) {
+    var v = JSON.stringify({ u: u, t: Date.now() });
+    ls('bkb_free_return', v);
+    try { document.cookie = 'bkb_ret=' + encodeURIComponent(v) + ';path=/;max-age=600;domain=.bokggaebi.com;SameSite=Lax'; } catch (e) {}
+  }
+  function getRet() {
+    var v = ls('bkb_free_return');
+    if (!v) { var m = document.cookie.match(/(?:^|;\s*)bkb_ret=([^;]+)/); if (m) { try { v = decodeURIComponent(m[1]); } catch (e) {} } }
+    try { return JSON.parse(v || 'null'); } catch (e) { return null; }
+  }
+  function clearRet() {
+    try { localStorage.removeItem('bkb_free_return'); } catch (e) {}
+    try { document.cookie = 'bkb_ret=;path=/;max-age=0;domain=.bokggaebi.com'; } catch (e) {}
+  }
   function deviceId() { var d = ls('bkb_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); ls('bkb_dev', d); } return d; }
   function progress(pid) { try { return (JSON.parse(ls('funnel-progress') || '{}'))[pid] || null; } catch (e) { return null; } }
 
@@ -167,7 +181,7 @@
       '<p>하루 한 개, 매일 다른 무료 사주가 열려.<br>로그인하면 방금 적은 내용 그대로 이어서 볼 수 있어.</p>' +
       '<a class="btn kakao" id="bkbKakao" href="/auth/kakao/start?next=' + encodeURIComponent(next) + '">카카오로 3초 만에 시작하기</a></div></div>';
     var kb = document.getElementById('bkbKakao');
-    if (kb) kb.addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: next, t: Date.now() })); });
+    if (kb) kb.addEventListener('click', function () { setRet(next); });
     track('bkb_free_login_wall', { product: p.key });
   }
 
@@ -284,7 +298,7 @@
       '<div style="font-size:46px">💌</div>' +
       '<h2>' + esc(name) + ', 풀이가 완성됐어</h2>' +
       '<p>카카오 채널 채팅방 아래 메뉴에서<br><b style="color:#ffd678">「오늘의 무료 풀이」</b>를 누르면 바로 열려.</p>' +
-      '<a class="btn kakao" id="bkbGoCh" href="' + CHANNEL + '" target="_blank" rel="noopener">카카오 채널에서 풀이 보기</a>' +
+      '<a class="btn kakao" id="bkbGoCh" href="' + CHANNEL + '">카카오 채널에서 풀이 보기</a>' +
       '<a href="' + TODAY + '" style="display:block;margin-top:18px;font-size:13px;color:#7f89b8;text-decoration:underline">채널이 안 열리면 여기서 바로 보기</a>' +
       '</div></div>';
     var g = document.getElementById('bkbGoCh');
@@ -326,7 +340,7 @@
       open().innerHTML = '<div class="w">' + top('오늘의 무료 풀이') + '<div class="box"><h2>카카오로 로그인하면<br><span style="color:#ffd678">오늘 본 풀이가 바로 열려</span></h2><p>풀이를 볼 때 쓴 카카오 계정으로 로그인해 줘.</p>' +
         '<a class="btn kakao" id="bkbTodayLogin" href="/auth/kakao/start?next=' + encodeURIComponent(TODAY) + '">카카오로 3초 만에 로그인</a></div></div>';
       var tl = document.getElementById('bkbTodayLogin');
-      if (tl) tl.addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: TODAY, t: Date.now() })); });
+      if (tl) tl.addEventListener('click', function () { setRet(TODAY); });
       return;
     }
     function findForm(msg) {
@@ -374,7 +388,7 @@
     loadLunar(function (err) {
       if (err) { open().innerHTML = '<div class="w"><div class="box"><h2>잠깐 연결이 불안정해</h2><a class="btn" href="javascript:location.reload()">다시 시도</a></div></div>'; running = false; return; }
       var S = calcSaju(fd);
-      if (log.d === day && log.pid === pid && log.txt) { render(pid, p, name, S, log.txt, true); running = false; return; }
+      if (log.d === day && log.pid === pid && log.txt) { showDone(p, name); running = false; return; }
 
       var ans = (fp.answers || {}), choices = [];
       for (var k in ans) for (var q in ans[k]) { var m = String(ans[k][q]).match(/(\d+)$/); if (m && p.choices[+m[1] - 1]) choices.push(p.choices[+m[1] - 1]); }
@@ -417,10 +431,10 @@
 
   // 카카오 로그인 후 첫 화면으로 돌아오면, 보던 무료 사주 결과 화면으로 다시 보내기 (10분 안, 로그인된 경우만)
   (function () {
-    var r; try { r = JSON.parse(ls('bkb_free_return') || 'null'); } catch (e) { r = null; }
+    var r = getRet();
     if (!r || !r.u) return;
-    if (Date.now() - r.t > 600000) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
-    if (location.pathname + location.search === r.u) { try { localStorage.removeItem('bkb_free_return'); } catch (e) {} return; }
+    if (Date.now() - r.t > 600000) { clearRet(); return; }
+    if (location.pathname + location.search === r.u) { clearRet(); return; }
     if (/^\/auth\//.test(location.pathname)) return;
     // 로그인 후 홈에 떨어지면 홈·팝업이 비치지 않게 바로 가림막을 씌움
     var cover = null;
@@ -433,8 +447,9 @@
     var tries = 0;
     var chk = setInterval(function () {
       tries++;
-      if (member()) { clearInterval(chk); try { localStorage.removeItem('bkb_free_return'); } catch (e) {} location.replace(r.u); }
-      else if (tries > 20) { clearInterval(chk); if (cover) cover.remove(); try { localStorage.removeItem('bkb_free_return'); } catch (e) {} }
+      if (tries === 20 && cover && !member()) { cover.remove(); cover = null; }
+      if (member()) { clearInterval(chk); clearRet(); location.replace(r.u); }
+      else if (tries > 50) { clearInterval(chk); if (cover) cover.remove(); clearRet(); }
     }, 300);
   })();
 
@@ -456,7 +471,7 @@
     document.body.appendChild(d);
     document.getElementById('bkbSheetX').onclick = function () { d.remove(); };
     d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
-    document.getElementById('bkbSheetGo').addEventListener('click', function () { ls('bkb_free_return', JSON.stringify({ u: back, t: Date.now() })); });
+    document.getElementById('bkbSheetGo').addEventListener('click', function () { setRet(back); });
     track('bkb_free_login_start', { product: p.key });
   }
   document.addEventListener('click', function (e) {
