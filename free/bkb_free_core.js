@@ -297,7 +297,7 @@
     open().innerHTML = '<div class="w"><div class="box">' +
       '<div style="font-size:46px">💌</div>' +
       '<h2>' + esc(name) + ', 풀이가 완성됐어</h2>' +
-      '<p>카카오 채널 채팅방 아래 메뉴에서<br><b style="color:#ffd678">「오늘의 무료 풀이」</b>를 누르면 바로 열려.</p>' +
+      '<p>카카오 채널 채팅방 아래 메뉴에서<br><b style="color:#ffd678">「오늘무료풀이」</b>를 누르면 바로 열려.</p>' +
       '<a class="btn kakao" id="bkbGoCh" href="' + CHANNEL + '">카카오 채널에서 풀이 보기</a>' +
       '<a href="' + TODAY + '" style="display:block;margin-top:18px;font-size:13px;color:#7f89b8;text-decoration:underline">채널이 안 열리면 여기서 바로 보기</a>' +
       '</div></div>';
