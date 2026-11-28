@@ -69,12 +69,22 @@
   var SS = { '比肩': '비견', '劫财': '겁재', '食神': '식신', '伤官': '상관', '偏财': '편재', '正财': '정재', '七杀': '편관', '正官': '정관', '偏印': '편인', '正印': '정인', '日主': '나 자신' };
   var DS = { '长生': '장생', '沐浴': '목욕', '冠带': '관대', '临官': '건록', '帝旺': '제왕', '衰': '쇠', '病': '병', '死': '사', '墓': '묘', '绝': '절', '胎': '태', '养': '양' };
 
+  var LUNAR_SRC = ['https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.js', 'https://unpkg.com/lunar-javascript@1.7.8/lunar.js', 'https://fastly.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.js'];
   function loadLunar(cb) {
     if (window.Lunar && window.Solar) return cb();
-    var s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.js';
-    s.onload = function () { cb(); }; s.onerror = function () { cb('load'); };
-    document.head.appendChild(s);
+    var i = 0, done = false;
+    var fin = function (e) { if (done) return; done = true; cb(e); };
+    var next = function () {
+      if (window.Lunar && window.Solar) return fin();
+      if (i >= LUNAR_SRC.length) return fin('load');
+      var s = document.createElement('script'), ok = false;
+      s.src = LUNAR_SRC[i++];
+      var tm = setTimeout(function () { if (!ok) next(); }, 6000);
+      s.onload = function () { ok = true; clearTimeout(tm); if (window.Lunar && window.Solar) fin(); else next(); };
+      s.onerror = function () { ok = true; clearTimeout(tm); next(); };
+      document.head.appendChild(s);
+    };
+    next();
   }
 
   function calcSaju(fd) {
@@ -240,7 +250,7 @@
       var h = '<div class="w" id="bkbRes">' + top(p.name) +
         '<div class="cover" style="background:#0b1022 url(' + IMG + (p.poster || '') + ') center/cover no-repeat"><video src="' + esc(p.video) + '"' + (p.poster ? ' poster="' + IMG + p.poster + '"' : '') + ' autoplay muted loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video><div class="t"><small>' + esc(name) + '의 무료 사주</small><h1>' + esc(p.name) + '</h1><p>' + esc(p.hook) + '</p></div></div>' +
         '<div class="hi"><b>' + esc(name) + '</b>, 왔구나. ' + (p.hello || '') + '</div>' +
-        wongukHtml(name, S);
+        (S ? wongukHtml(name, S) : '');
       for (var i = 0; i < 3; i++) {
         h += '<div class="sec"><img src="' + IMG + p.imgs[i] + '" alt="" loading="lazy"><div class="n">0' + (i + 1) + '</div><h3>' + esc(p.sections[i]) + '</h3><div id="bkbSec' + i + '"></div></div>';
       }
@@ -286,8 +296,8 @@
     var p = P[rec.pid];
     if (!p) return false;
     loadLunar(function (err) {
-      if (err) return;
-      var S = calcSaju(rec.fd || { birthDate: rec.birthDate, birthTime: rec.birthTime, gender: rec.gender });
+      var S = null;
+      if (!err) { try { S = calcSaju(rec.fd || { birthDate: rec.birthDate, birthTime: rec.birthTime, gender: rec.gender }); } catch (e) { S = null; } }
       render(rec.pid, p, rec.name || '너', S, rec.txt, true);
       track('bkb_free_view', { product: p.key });
     });
@@ -301,7 +311,8 @@
     var day = today(), log = {};
     try { log = JSON.parse(ls('bkb_free_log') || '{}'); } catch (e) {}
     var rq = (location.search.match(/[?&]rid=([a-z0-9]+)/) || [])[1];
-    open().innerHTML = '<div class="w"><div class="ld"><div class="bar"><i style="width:30%"></i></div></div></div>';
+    open().innerHTML = '<div class="w"><div class="ld"><p style="text-align:center;color:#ffd678;margin:40vh 0 14px;font-size:16px">오늘 본 풀이 여는 중…</p><div class="bar"><i style="width:30%"></i></div></div></div>';
+    setTimeout(function () { if (root && !document.getElementById('bkbRes') && !document.getElementById('bkbBirth') && !document.getElementById('bkbTodayLogin')) { root.innerHTML = '<div class="w">' + top('오늘의 무료 풀이') + '<div class="box"><h2>풀이를 여는 게 늦어지고 있어</h2><p>인터넷 연결을 확인하고 다시 눌러 줘.</p><a class="btn" href="javascript:location.reload()">다시 열기</a></div></div>'; } }, 20000);
     if (!rq && log.d === day && log.txt && P[log.pid]) { showRecord(log); return; }
     var fetchRid = function (rid) {
       fetch(WORKER + '?rid=' + rid).then(function (r) { return r.ok ? r.json() : null; }).then(function (rec) {
