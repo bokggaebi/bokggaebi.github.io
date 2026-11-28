@@ -45,3 +45,66 @@
   var last = location.pathname + location.search;
   setInterval(function () { var u = location.pathname + location.search; if (u !== last) { last = u; check(); } }, 200);
 })();
+
+/* ── 비회원 결제 화면: 가입 유도 (회원 화면과 같은 모양, 누르는 곳은 노란 버튼 하나) ── */
+(function () {
+  if (window.__bkbGuestPay) return; window.__bkbGuestPay = 1;
+  var KAKAO = '<svg viewBox="0 0 24 24" width="17" height="17" style="flex:0 0 auto"><path fill="#191600" d="M12 3.2C6.6 3.2 2.3 6.6 2.3 10.8c0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.5.1 5.4 0 9.7-3.4 9.7-7.7S17.4 3.2 12 3.2z"/></svg>';
+  var DESC_G = '가입하면 쿠폰이 자동으로 적용돼요.', descOrig = null;
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function welcome() {
+    try { var w = JSON.parse(localStorage.getItem('bkb_welcome') || 'null'); return !!(w && w.issuedAt); } catch (e) { return false; }
+  }
+  function leaf(t) { var m = document.querySelector('main'); if (!m) return null; var a = m.querySelectorAll('*'); for (var i = 0; i < a.length; i++) if (!a[i].children.length && (a[i].textContent || '').trim() === t) return a[i]; return null; }
+  function won(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+  function price() {
+    var l = leaf('최종 결제금액'); if (!l) return 0;
+    var p = l.parentElement, t = p ? p.textContent.replace(/[^0-9]/g, '') : ''; return parseInt(t, 10) || 0;
+  }
+  function payPage() { return /[?&]step=step_outro/.test(location.search) && !!document.querySelector('input[placeholder="할인 쿠폰 코드"]'); }
+  function clear() {
+    ['bkbg-ban', 'bkbg-box'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    if (descOrig !== null) { var d = document.getElementById('bkbg-desc'); if (d) { d.textContent = descOrig; d.removeAttribute('id'); } descOrig = null; }
+  }
+  function fixMember() {
+    var m = document.querySelector('main'); if (!m) return;
+    var a = m.querySelectorAll('span'); for (var i = 0; i < a.length; i++) {
+      var t = a[i].textContent || '';
+      if (!a[i].__bkbfix && t.indexOf('님만을 위한 가입 할인') > -1 && a[i].children.length === 0) { a[i].__bkbfix = 1; a[i].style.whiteSpace = 'nowrap'; a[i].style.overflow = 'hidden'; a[i].style.textOverflow = 'ellipsis'; a[i].style.minWidth = '0'; if (a[i].parentElement) a[i].parentElement.style.gap = '8px'; }
+    }
+  }
+  function run() {
+    fixMember();
+    if (!payPage() || member() || welcome()) { clear(); return; }
+    var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
+    if (!document.getElementById('bkbg-ban')) {
+      var es = leaf('이메일'); if (!es) return;
+      while (es.parentElement && !es.parentElement.querySelector('input')) es = es.parentElement;
+      var b = document.createElement('div'); b.id = 'bkbg-ban';
+      b.setAttribute('style', 'margin:0 0 24px;padding:14px 16px;text-align:center;background-image:linear-gradient(90deg,#ff3d7f,#ff7a59);border-radius:12px;color:#fff;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(255,61,127,.25)');
+      b.innerHTML = '🎁 잠깐! 가입하면 <b style="color:#fff3a6">복채 5,000원</b> 드려요';
+      es.parentElement.insertBefore(b, es);
+    }
+    if (!document.getElementById('bkbg-box')) {
+      var h = leaf('할인 쿠폰'); if (!h) return; var desc = h.nextElementSibling; if (!desc) return;
+      if (descOrig === null) { descOrig = desc.textContent; desc.id = 'bkbg-desc'; } desc.textContent = DESC_G;
+      var R = function (l, r) { return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px;color:#222"><span style="white-space:nowrap">' + l + '</span><span style="font-size:13px;color:#888;white-space:nowrap">' + r + '</span></div>'; };
+      var next = encodeURIComponent(location.pathname + location.search);
+      var x = document.createElement('div'); x.id = 'bkbg-box';
+      x.setAttribute('style', 'margin:12px 0 14px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px');
+      x.innerHTML = '<div style="padding:14px 16px;background:#fff;border:1.5px dashed #f0c98a;border-radius:12px"><div style="font-size:16px;font-weight:800;color:#e0245e">🎁 복채 5,000원 쿠폰팩</div>' +
+        R('○ 첫 번째 풀이 <b>3,000원</b>', '이번 결제에 적용') + R('○ 두 번째 풀이 <b>2,000원</b>', '두 번째 결제 때') +
+        '<div id="bkbg-after" style="margin-top:12px;padding-top:12px;border-top:1px solid #f0e6d6;font-size:14.5px;font-weight:800;color:#e0245e">⏰ 가입하면 지금 <span>' + after + '</span>에 결제돼요</div></div>' +
+        '<a href="/auth/kakao/start?next=' + next + '" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fee500;color:#191600;font-weight:800;font-size:16px;padding:15px 10px;border-radius:14px;text-decoration:none">' + KAKAO + '카카오로 3초 가입하고 쿠폰 받기</a>' +
+        '<div style="font-size:12.5px;color:#8a8a8a;margin-top:10px;text-align:center">가입 안 하고 결제해도 돼요</div>';
+      desc.parentElement.insertBefore(x, desc.nextSibling);
+    }
+    var af = document.getElementById('bkbg-after'); if (af) { af.style.display = after ? '' : 'none'; var sp = af.querySelector('span'); if (sp && sp.textContent !== after) sp.textContent = after; }
+  }
+  var q = 0; function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 150); }
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(sched, 1000); sched();
+})();
