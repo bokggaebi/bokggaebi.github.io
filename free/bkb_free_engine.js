@@ -21,7 +21,8 @@
       hello: '네가 왜 이렇게 지쳤는지,<br>답은 이미 네 여덟 글자 안에 있어.',
       choices: ['일, 끝나도 끝난 게 아니야', '사람, 만나고 오면 녹초야', '돈 걱정, 머리가 쉴 틈이 없어', '나 자신, 자꾸 나를 몰아붙여', '모르겠어, 그냥 다 귀찮아'],
       sections: ['나는 왜 쉬어도 지칠까', '내 힘을 몰래 갉아먹는 것', '다시 힘이 차오르는 나만의 방법'],
-      imgs: ['bangjeon_r1.webp', 'bangjeon_r2.webp', 'bangjeon_r3.webp']
+      imgs: ['bangjeon_r1.webp', 'bangjeon_r2.webp', 'bangjeon_r3.webp'],
+      poster: 'bangjeon_cover.webp'
     },
     'cmwzrses8000607jjm8zqmxpl': { name: '손해사주', hook: '왜 맨날 나만 참고, 나만 손해일까?' },
     'cmwzrsmmx000207jvbg5jsqkr': { name: '숨은재능사주', hook: '아직 안 꺼내 쓴 무기가 있다' },
@@ -32,6 +33,13 @@
     'cmwzru8oc000l07jjvypfhxx7': { name: '행운처방사주', hook: '모자란 기운, 이걸로 채운다' },
     'cmwzrugif000c07jv4gu7d9as': { name: '자존감사주', hook: '나는 왜 나를 못 믿을까?' }
   };
+
+  // 사이트 전체: 영상이 뜨기 전 잠깐 보이는 회색 재생(삼각형) 표시 숨기기
+  try {
+    var gs = document.createElement('style');
+    gs.textContent = 'video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none!important}';
+    (document.head || document.documentElement).appendChild(gs);
+  } catch (e) {}
 
   // ---------- 공통 ----------
   var TEST = /[?&]bkbtest=1/.test(location.search) || ls('bkb_free_test') === '1';
@@ -103,7 +111,7 @@
     '#bkbF *{box-sizing:border-box}#bkbF .w{max-width:480px;margin:0 auto;padding-bottom:40px}' +
     '#bkbF .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(11,16,34,.92);backdrop-filter:blur(6px)}' +
     '#bkbF .top a{color:#cfd6ff;text-decoration:none;font-size:14px}#bkbF .top b{font-size:14px}' +
-    '#bkbF .cover{position:relative;aspect-ratio:9/14;overflow:hidden}#bkbF .cover video{width:100%;height:100%;object-fit:cover;display:block}' +
+    '#bkbF .cover{position:relative;aspect-ratio:9/14;overflow:hidden}#bkbF .cover video{width:100%;height:100%;object-fit:cover;display:block;background:transparent}#bkbF video::-webkit-media-controls,#bkbF video::-webkit-media-controls-start-playback-button,#bkbF video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}' +
     '#bkbF .cover .t{position:absolute;left:0;right:0;bottom:0;padding:60px 20px 22px;background:linear-gradient(transparent,rgba(11,16,34,.95))}' +
     '#bkbF .cover small{color:#ffd678;font-size:12px;letter-spacing:1px}#bkbF .cover h1{font-size:30px;font-weight:900;margin:6px 0}#bkbF .cover p{margin:0;color:#c4cbef;font-size:14px}' +
     '#bkbF .card{margin:18px 14px;padding:22px 16px 20px;border-radius:22px;background:radial-gradient(120% 70% at 50% 0%,#1e2a5c 0%,#121a3a 55%,#0d1330 100%);border:1px solid rgba(255,214,120,.25)}' +
@@ -225,21 +233,31 @@
 
   function render(pid, p, name, S, txt, done) {
     var secs = splitSections(txt);
-    var h = '<div class="w">' + top(p.name) +
-      '<div class="cover"><video src="' + esc(p.video) + '" autoplay muted loop playsinline></video><div class="t"><small>' + esc(name) + '의 무료 사주</small><h1>' + esc(p.name) + '</h1><p>' + esc(p.hook) + '</p></div></div>' +
-      '<div class="hi"><b>' + esc(name) + '</b>, 왔구나. ' + (p.hello || '') + '</div>' +
-      wongukHtml(name, S);
-    for (var i = 0; i < 3; i++) {
-      h += '<div class="sec"><img src="' + IMG + p.imgs[i] + '" alt="" loading="lazy"><div class="n">0' + (i + 1) + '</div><h3>' + esc(p.sections[i]) + '</h3>' +
-        (secs[i] ? paras(secs[i]) : (done ? '' : '<p><span class="cursor"></span></p>')) + '</div>';
+    var box = document.getElementById('bkbRes');
+    if (!box) {
+      var h = '<div class="w" id="bkbRes">' + top(p.name) +
+        '<div class="cover" style="background:#0b1022 url(' + IMG + (p.poster || '') + ') center/cover no-repeat"><video src="' + esc(p.video) + '"' + (p.poster ? ' poster="' + IMG + p.poster + '"' : '') + ' autoplay muted loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video><div class="t"><small>' + esc(name) + '의 무료 사주</small><h1>' + esc(p.name) + '</h1><p>' + esc(p.hook) + '</p></div></div>' +
+        '<div class="hi"><b>' + esc(name) + '</b>, 왔구나. ' + (p.hello || '') + '</div>' +
+        wongukHtml(name, S);
+      for (var i = 0; i < 3; i++) {
+        h += '<div class="sec"><img src="' + IMG + p.imgs[i] + '" alt="" loading="lazy"><div class="n">0' + (i + 1) + '</div><h3>' + esc(p.sections[i]) + '</h3><div id="bkbSec' + i + '"></div></div>';
+      }
+      h += '<div id="bkbEnd"></div></div>';
+      open().innerHTML = h;
     }
-    if (done) {
-      h += '<div class="end"><h4>여기까지가 무료 풀이야</h4><p>힘이 새는 이유는 알았어. 이제 네 인생 전체 물길이 궁금하지 않아?<br>언제 터지고, 어디서 돈이 새는지 평생사주에 다 담았어.</p><a class="btn" href="' + LIFE + '">내 평생사주 열어 보기</a></div>' +
+    for (var k = 0; k < 3; k++) {
+      var el = document.getElementById('bkbSec' + k);
+      var html = secs[k] ? paras(secs[k]) : (done ? '' : '<p><span class="cursor"></span></p>');
+      if (el && el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
+    }
+    var end = document.getElementById('bkbEnd');
+    if (done && end && !end.innerHTML) {
+      var e = '<div class="end"><h4>여기까지가 무료 풀이야</h4><p>힘이 새는 이유는 알았어. 이제 네 인생 전체 물길이 궁금하지 않아?<br>언제 터지고, 어디서 돈이 새는지 평생사주에 다 담았어.</p><a class="btn" href="' + LIFE + '">내 평생사주 열어 보기</a></div>' +
         '<div class="tm">내일 열리는 무료 사주</div><div class="row">';
-      for (var id in P) if (id !== pid) h += '<a class="mini" href="/f/' + id + '"><i>무료</i><b>' + esc(P[id].name) + '</b><span>' + esc(P[id].hook) + '</span></a>';
-      h += '</div><div class="warn">이 풀이는 명리학 이론에 근거한 참고 자료야. 의료·법률·투자 판단의 근거로 쓰지 말고, 중요한 결정은 꼭 전문가와 상의해.</div>';
+      for (var id in P) if (id !== pid) e += '<a class="mini" href="/f/' + id + '"><i>무료</i><b>' + esc(P[id].name) + '</b><span>' + esc(P[id].hook) + '</span></a>';
+      e += '</div><div class="warn">이 풀이는 명리학 이론에 근거한 참고 자료야. 의료·법률·투자 판단의 근거로 쓰지 말고, 중요한 결정은 꼭 전문가와 상의해.</div>';
+      end.innerHTML = e;
     }
-    open().innerHTML = h + '</div>';
   }
 
   function sampleText(name) {
