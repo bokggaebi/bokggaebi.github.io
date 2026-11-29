@@ -79,9 +79,28 @@
       if (t.indexOf('남은 시간') === 0 && !s.__bkbfix2) { s.__bkbfix2 = 1; s.style.whiteSpace = 'nowrap'; s.style.flex = '0 0 auto'; s.style.fontSize = '12px'; }
     }
   }
+  // 채널 추가를 미룬 회원(쿠폰 없음)에게 결제 화면에서 한 번 더 안내 (2026-11-29)
+  function clearM() { var e = document.getElementById('bkbm-box'); if (e) e.remove(); }
+  function memberBtn() {
+    var skip = false; try { skip = localStorage.getItem('bkb_test') === '1'; } catch (e) {}
+    if (welcome() || skip) { clearM(); return; }
+    if (document.getElementById('bkbm-box')) return;
+    var es = leaf('이메일'); if (!es) return;
+    while (es.parentElement && !es.parentElement.querySelector('input')) es = es.parentElement;
+    var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
+    var r = encodeURIComponent(location.pathname + location.search);
+    var x = document.createElement('div'); x.id = 'bkbm-box';
+    x.setAttribute('style', 'margin:0 0 24px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px;text-align:center');
+    x.innerHTML = '<div style="font-size:16px;font-weight:800;color:#e0245e">🎁 채널만 추가하면 복채 5,000원 쿠폰팩</div>' +
+      '<div style="font-size:14px;color:#444;margin-top:6px">' + (after ? '이번 결제가 <b style="color:#e0245e">' + after + '</b>으로 내려가요' : '이번 결제에 3,000원 바로 적용') + '</div>' +
+      '<a href="https://free.bokggaebi.com/mchk?r=' + r + '" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fee500;color:#191600;font-weight:800;font-size:16px;padding:15px 10px;border-radius:14px;text-decoration:none">' + KAKAO + '채널 추가하고 3,000원 할인받기</a>' +
+      '<div style="font-size:12.5px;color:#8a8a8a;margin-top:10px">추가 안 하고 결제해도 돼요</div>';
+    es.parentElement.insertBefore(x, es);
+  }
   function run() {
     fixMember();
-    if (!payPage() || member()) { clear(); return; }   // 로그아웃한 기존 회원 기기(쿠폰 기록 남음)도 비회원과 똑같이 가입 버튼 보여 줌 (2026-11-29)
+    if (!payPage()) { clear(); clearM(); return; }
+    if (member()) { clear(); memberBtn(); return; } clearM();   // 로그아웃한 기존 회원 기기(쿠폰 기록 남음)도 비회원과 똑같이 가입 버튼 보여 줌 (2026-11-29)
     var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
     if (!document.getElementById('bkbg-ban')) {
       var es = leaf('이메일'); if (!es) return;
