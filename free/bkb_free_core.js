@@ -81,7 +81,7 @@
   }
   function run() {
     fixMember();
-    if (!payPage() || member() || welcome()) { clear(); return; }
+    if (!payPage() || member()) { clear(); return; }   // 로그아웃한 기존 회원 기기(쿠폰 기록 남음)도 비회원과 똑같이 가입 버튼 보여 줌 (2026-11-29)
     var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
     if (!document.getElementById('bkbg-ban')) {
       var es = leaf('이메일'); if (!es) return;
