@@ -272,11 +272,10 @@
   function fit(box) { var l = box.querySelector('.l1'); if (!l) return; var fs = 14; l.style.fontSize = fs + 'px';
     while (l.offsetWidth > box.clientWidth && fs > 10) { fs -= 0.5; l.style.fontSize = fs + 'px'; } }
   function fitAll() { var b = document.querySelectorAll('.bkb-pr'); for (var i = 0; i < b.length; i++) fit(b[i]); }
-  function get(id) { var k = 'bkbp_' + id, c = null; try { c = JSON.parse(sessionStorage.getItem(k)); } catch (e) {}
-    if (c) return Promise.resolve(c);
-    return fetch('/f/' + id).then(function (r) { return r.text(); }).then(function (t) {
+  function get(id) {
+    return fetch('/f/' + id, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
       var o = (t.match(/originalPrice\\?"\s*:\s*([0-9]+)/) || [])[1], d = (t.match(/discountedPrice\\?"\s*:\s*([0-9]+)/) || [])[1];
-      var v = { o: o == null ? null : +o, d: d == null ? null : +d }; try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return v; }); }
+      return { o: o == null ? null : +o, d: d == null ? null : +d }; }); }
   function html(v) { if (v.d == null && v.o == null) return '';
     var d = v.d != null ? v.d : v.o, o = v.o;
     if (!d) return '<div class="l1"><span class="dp">무료</span></div>';
@@ -289,7 +288,8 @@
       if (!a || a.getAttribute('data-bkbp')) return; var m = (a.getAttribute('href') || '').match(/\/f\/([^/?#]+)/); if (!m) return;
       var p = a.querySelector('p'); if (!p) return; a.setAttribute('data-bkbp', '1');
       var w = p.parentElement; w.style.flexDirection = 'column'; w.style.alignItems = 'flex-start'; w.style.justifyContent = 'center';
-      get(m[1]).then(function (v) { var h = html(v); if (!h) return; var box = document.createElement('div'); box.className = 'bkb-pr'; box.innerHTML = h; w.appendChild(box); fit(box); }).catch(function () {});
+      get(m[1]).then(function (v) { var h = html(v); if (!h) return; var box = document.createElement('div'); box.className = 'bkb-pr'; box.innerHTML = h; w.appendChild(box); p.style.display = 'none'; box.style.marginTop = '0';
+        var im = a.querySelector('div.aspect-\\[4\\/5\\]'); if (im) im.style.aspectRatio = '2 / 3'; fit(box); }).catch(function () {});
     })(ims[i].closest('a')); } }
   window.addEventListener('resize', fitAll);
   run(); setInterval(run, 800); })();
