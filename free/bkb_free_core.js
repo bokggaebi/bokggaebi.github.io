@@ -256,7 +256,7 @@
     document.documentElement.classList.toggle('bkb-menu', !!new URLSearchParams(location.search).get('menu')); tick(); }
   function tick() { var st = document.querySelector('div.sticky.top-0'), g = document.getElementById('bkb-ic'), r = document.getElementById('bkb-icr'), c = document.getElementById('bkb-cpb'), cc = document.getElementById('bkb-chcard');
     if (!st || !g || !r) return; var hb = st.querySelector('header').getBoundingClientRect().bottom;
-    r.classList.toggle('on', g.getBoundingClientRect().bottom < hb);
+    r.classList.toggle('on', g.getBoundingClientRect().bottom < hb + 60);
     if (c) c.classList.toggle('on', !!cc && cc.getBoundingClientRect().bottom < hb); }
   window.addEventListener('scroll', tick, { passive: true });
   put(); setInterval(put, 700); })();
