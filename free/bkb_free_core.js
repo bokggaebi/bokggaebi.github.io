@@ -225,7 +225,8 @@
    + '#bkb-icr .fd{position:absolute;right:0;top:0;bottom:0;width:56px;background:linear-gradient(to right,rgba(17,17,20,0),#111114 55%);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;pointer-events:none}'
    + '#bkb-icr .ar{pointer-events:auto;cursor:pointer;width:26px;height:26px;border-radius:50%;background:#2a2930;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}'
    + '#bkb-cpb{display:none;margin-left:auto;margin-right:10px;background:#fee500;color:#191600!important;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:999px;text-decoration:none!important;box-shadow:0 0 10px rgba(254,229,0,.35);white-space:nowrap}#bkb-cpb.on{display:inline-block}'
-   + 'html.bkb-icon div.sticky.top-0>nav{display:none!important}';
+   + 'html.bkb-icon div.sticky.top-0>nav{display:none!important}'
+   + 'html.bkb-menu div.aspect-\\[4\\/5\\]>img.object-cover{object-position:50% 0%!important}';
   function links() { var m = {}, as = document.querySelectorAll('div.sticky.top-0 nav a');
     for (var i = 0; i < as.length; i++) m[as[i].textContent.trim()] = as[i].getAttribute('href'); return m; }
   function items(m) { var cur = new URLSearchParams(location.search).get('menu'), h = '';
@@ -251,7 +252,8 @@
     var hd = st.querySelector('header'), c = document.getElementById('bkb-cpb');
     if (hd && !c) { c = document.createElement('a'); c.id = 'bkb-cpb'; c.textContent = '💬 쿠폰 받기'; hd.insertBefore(c, hd.lastElementChild); }
     if (c) c.href = cc ? cc.getAttribute('href') : '/auth/kakao/start';
-    document.documentElement.classList.add('bkb-icon'); tick(); }
+    document.documentElement.classList.add('bkb-icon');
+    document.documentElement.classList.toggle('bkb-menu', !!new URLSearchParams(location.search).get('menu')); tick(); }
   function tick() { var st = document.querySelector('div.sticky.top-0'), g = document.getElementById('bkb-ic'), r = document.getElementById('bkb-icr'), c = document.getElementById('bkb-cpb'), cc = document.getElementById('bkb-chcard');
     if (!st || !g || !r) return; var hb = st.querySelector('header').getBoundingClientRect().bottom;
     r.classList.toggle('on', g.getBoundingClientRect().bottom < hb);
