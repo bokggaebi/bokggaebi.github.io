@@ -188,3 +188,22 @@
   run(true);
   setInterval(function () { run(false); }, 2000);
 })();
+
+/* ── 첫 화면 '🎁 무료 사주' 칸 제목 옆 '전체보기' → 무료 사주 전체 목록(2칸 격자) ── */
+(function () {
+  if (window.__bkbFreeAll) return; window.__bkbFreeAll = 1;
+  function put() {
+    if (location.pathname !== '/') return;
+    var hs = document.querySelectorAll('h2,h3');
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if ((h.textContent || '').indexOf('무료 사주') < 0 || h.querySelector('.bkb-all')) continue;
+      h.style.display = 'flex'; h.style.alignItems = 'center'; h.style.justifyContent = 'space-between';
+      var a = document.createElement('a');
+      a.className = 'bkb-all'; a.href = 'https://free.bokggaebi.com/'; a.textContent = '전체보기 ›';
+      a.style.cssText = 'font-size:13px;font-weight:600;color:#aab3d9;text-decoration:none;flex-shrink:0;margin-left:8px';
+      h.appendChild(a);
+    }
+  }
+  put(); setInterval(put, 1000);
+})();
