@@ -235,7 +235,7 @@
       h += '<a class="bkb-it' + on + '" href="' + href + '"><span class="bkb-t">' + ICON[k].replace(/bkbg_IDX/g, 'bkbg' + (++n)) + (k === '무료' ? '<em>N</em>' : '') + '</span><b>' + k + '</b></a>'; }
     return h; }
   function put() {
-    if (location.pathname !== '/') { document.documentElement.classList.remove('bkb-icon', 'bkb-menu'); return; }
+    if (location.pathname !== '/') { document.documentElement.classList.remove('bkb-icon'); return; }
     var st = document.querySelector('div.sticky.top-0'); if (!st || !st.querySelector('nav a')) return;
     if (!document.getElementById('bkb-ic-css')) { var s = document.createElement('style'); s.id = 'bkb-ic-css'; s.textContent = css; document.head.appendChild(s); }
     var m = links(), key = location.search;
@@ -259,10 +259,7 @@
     r.classList.toggle('on', g.getBoundingClientRect().bottom < hb + 60);
     if (c) c.classList.toggle('on', !!cc && cc.getBoundingClientRect().bottom < hb); }
   window.addEventListener('scroll', tick, { passive: true });
-  var q = 0; function sch() { if (q) return; q = 1; (window.requestAnimationFrame || setTimeout)(function () { q = 0; try { put(); } catch (e) {} }); }
-  sch(); if (window.MutationObserver) new MutationObserver(sch).observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(function () { if (location.pathname === '/' && !document.getElementById('bkb-ic')) document.documentElement.classList.remove('bkb-icon'); }, 5000);
-  setInterval(sch, 2000); })();
+  put(); setInterval(put, 700); })();
 
 /* ===== 메뉴 화면 카드 가격 표시 (자동 맞춤) ===== */
 (function () { if (window.__bkbPrice) return; window.__bkbPrice = 1;
