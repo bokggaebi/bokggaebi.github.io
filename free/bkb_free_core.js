@@ -450,6 +450,9 @@
   var UA = navigator.userAgent || '';
   var isKakao = /KAKAOTALK/i.test(UA);
   var isIOS = /iPhone|iPad|iPod/i.test(UA);
+  var isAndroid = /Android/i.test(UA);
+  /* 인스타·페이스북·스레드·틱톡 등 앱 안 브라우저 */
+  var isInAppOther = !isKakao && /Instagram|FBAN|FBAV|FB_IAB|FB4A|Barcelona|Threads|musical_ly|TikTok|Bytedance|trill|; wv\)/i.test(UA);
   var deferred = null;
 
   /* 1) 앱 설치 정보: 아이콘을 누르면 항상 첫 화면(/?app=1)으로 */
@@ -538,21 +541,28 @@
       onFail();
     })();
   }
+  var GUIDE_OUT = '<ol><li>화면 오른쪽 위 <b>⋯</b> 버튼을 누르세요</li><li><b>외부 브라우저로 열기</b>(또는 Chrome·Safari로 열기)를 누르세요</li><li>열린 화면에서 <b>오늘의 운세</b>를 다시 눌러 주세요</li></ol>';
+  var TAP_URL = ORIGIN + '/?bkf=tap';
   function showInstall() {
-    if (isIOS) { sheet(HEAD + GUIDE_IOS); return; }
-    if (tapped() && !isKakao) {
-      /* 카톡 팝업을 이미 본 손님: 우리 팝업 없이 바로 크롬 확인 창 */
-      doPrompt(function () { sheet(HEAD + GUIDE_AND); });
+    /* 카톡: 팝업 없이 바로 크롬으로 → 크롬에서 안내 팝업 */
+    if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(TAP_URL); return; }
+    /* 인스타·페이스북·스레드·틱톡 등 */
+    if (isInAppOther) {
+      if (isAndroid) {
+        location.href = 'intent://' + TAP_URL.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+        /* 크롬으로 안 넘어가면 같은 팝업에 '외부 브라우저로 열기' 안내 */
+        setTimeout(function () { if (document.visibilityState === 'visible') sheet(HEAD + GUIDE_OUT); }, 1500);
+      } else sheet(HEAD + GUIDE_OUT);
       return;
     }
+    /* 크롬·삼성인터넷·사파리: 안내 팝업 → 버튼 → 설치 창 */
     var bg = sheet(HEAD + '<button class="go" data-go="1">' + BTN + '</button>');
     bg.querySelector('[data-go]').onclick = function () {
-      if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap'); return; }
       var btn = this;
+      if (isIOS) { btn.insertAdjacentHTML('afterend', GUIDE_IOS); btn.remove(); return; }
       doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
     };
   }
-
   /* 2-1) 카톡에서 넘어온 손님: 첫 화면 대신 설치 전용 화면 */
   function closePage() { var p = document.getElementById('bkb-page'); if (p) p.remove(); document.documentElement.style.overflow = ''; }
   function installPage() {
@@ -560,7 +570,7 @@
     var pg = document.createElement('div'); pg.id = 'bkb-page';
     pg.innerHTML = '<div class="in"><div class="top"><img src="' + BASE + 'bkf_icon192.png" alt=""><div><b>복깨비</b><span>복깨비 사주 · 오늘의 운세</span></div></div>' +
       '<span class="bd">매일 무료</span>' + HEAD.replace('<h2>', '<h2>') +
-      '<div class="act"><button class="go" data-go="1">설치</button></div><button class="later" data-x="1">나중에 할게요</button></div>';
+      '<div class="act"><button class="go" data-go="1">' + BTN + '</button></div><button class="later" data-x="1">나중에 할게요</button></div>';
     document.body.appendChild(pg);
     document.documentElement.style.overflow = 'hidden';
     pg.querySelector('[data-x]').onclick = closePage;
@@ -643,7 +653,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao) { highlight(); return; } installPage(); }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } showInstall(); }
     else openFortune(false);
   }
 

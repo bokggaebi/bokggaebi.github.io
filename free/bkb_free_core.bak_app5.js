@@ -1,0 +1,668 @@
+/* 복깨비 무료사주 연결기 (GTM → 로더 → 이 파일)
+ * 무료사주는 이제 별도 사이트(NEW)에서 돌아감.
+ * 타이탄의 무료 상품 페이지·카드로 들어오면 새 사이트로 바로 보냄. 타이탄 상품·카드는 지우지 않음.
+ */
+(function () {
+  if (window.__bkbFreeEngine) return; window.__bkbFreeEngine = 1;
+  var NEW = 'https://free.bokggaebi.com';
+  var MAP = {
+    'cmwzrrm9n000207jjljpi18x7': '/p/bangjeon',   // 방전사주 (완성)
+    'cmwzrv84l000708l2v9gzmqaq': '/p/ddi', 'cmwzrses8000607jjm8zqmxpl': '/', 'cmwzrsmmx000207jvbg5jsqkr': '/',
+    'cmwzrsugd000707jvara54fc1': '/', 'cmwzrtl5g000b07jjub2bgnyt': '/', 'cmwzrtszs000g07jjw92t6k33': '/',
+    'cmwzru0uh000308l2h6fv6aiw': '/', 'cmwzru8oc000l07jjvypfhxx7': '/', 'cmwzrugif000c07jv4gu7d9as': '/'
+  };
+  function target(path, search) {
+    if (/[?&]bkbfree=today/.test(search || '')) return NEW + '/today';
+    var m = /^\/f\/([a-z0-9]+)/.exec(path || '');
+    if (m && MAP[m[1]]) return NEW + MAP[m[1]];
+    return null;
+  }
+  function cover() {
+    try {
+      var c = document.createElement('div');
+      c.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;background:#0b1022');
+      (document.body || document.documentElement).appendChild(c);
+    } catch (e) {}
+  }
+  function check() {
+    var t = target(location.pathname, location.search);
+    if (t) { cover(); location.replace(t); return true; }
+    return false;
+  }
+  if (check()) return;
+  // 홈 카드 등에서 무료 상품을 누르면 페이지 이동 전에 바로 새 사이트로
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }
+    if (u.host !== location.host) return;
+    var t = target(u.pathname, u.search);
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    location.href = t;
+  }, true);
+  // 화면 전환(주소만 바뀌는 이동)도 감시
+  var last = location.pathname + location.search;
+  setInterval(function () { var u = location.pathname + location.search; if (u !== last) { last = u; check(); } }, 200);
+})();
+
+/* ── 비회원 결제 화면: 가입 유도 (회원 화면과 같은 모양, 누르는 곳은 노란 버튼 하나) ── */
+(function () {
+  if (window.__bkbGuestPay) return; window.__bkbGuestPay = 1;
+  var KAKAO = '<svg viewBox="0 0 24 24" width="17" height="17" style="flex:0 0 auto"><path fill="#191600" d="M12 3.2C6.6 3.2 2.3 6.6 2.3 10.8c0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.5.1 5.4 0 9.7-3.4 9.7-7.7S17.4 3.2 12 3.2z"/></svg>';
+  var DESC_G = '가입하면 쿠폰이 자동으로 적용돼요.', descOrig = null;
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function welcome() {
+    try { var w = JSON.parse(localStorage.getItem('bkb_welcome') || 'null'); return !!(w && w.issuedAt); } catch (e) { return false; }
+  }
+  function leaf(t) { var m = document.querySelector('main'); if (!m) return null; var a = m.querySelectorAll('*'); for (var i = 0; i < a.length; i++) if (!a[i].children.length && (a[i].textContent || '').trim() === t) return a[i]; return null; }
+  function won(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+  function price() {
+    var l = leaf('최종 결제금액'); if (!l) return 0;
+    var p = l.parentElement, t = p ? p.textContent.replace(/[^0-9]/g, '') : ''; return parseInt(t, 10) || 0;
+  }
+  function payPage() { return /[?&]step=step_outro/.test(location.search) && !!document.querySelector('input[placeholder="할인 쿠폰 코드"]'); }
+  function clear() {
+    ['bkbg-ban', 'bkbg-box'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    if (descOrig !== null) { var d = document.getElementById('bkbg-desc'); if (d) { d.textContent = descOrig; d.removeAttribute('id'); } descOrig = null; }
+  }
+  function fixMember() {
+    var m = document.querySelector('main'); if (!m) return;
+    var a = m.querySelectorAll('span'); for (var i = 0; i < a.length; i++) {
+      var s = a[i], t = s.textContent || '';
+      if (s.children.length) continue;
+      if (t.indexOf('님만을 위한 가입 할인') > -1) { s.textContent = t.replace('님만을 위한 가입 할인', '님만을 위한 할인'); }
+      if (t.indexOf('님만을 위한 할인') > -1 && !s.__bkbfix) { s.__bkbfix = 1; s.style.whiteSpace = 'nowrap'; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; s.style.minWidth = '0'; if (s.parentElement) s.parentElement.style.gap = '8px'; }
+      if (t.indexOf('남은 시간') === 0 && !s.__bkbfix2) { s.__bkbfix2 = 1; s.style.whiteSpace = 'nowrap'; s.style.flex = '0 0 auto'; s.style.fontSize = '12px'; }
+    }
+  }
+  // 채널 추가를 미룬 회원(쿠폰 없음)에게 결제 화면에서 한 번 더 안내 (2026-11-29)
+  function clearM() { var e = document.getElementById('bkbm-box'); if (e) e.remove(); }
+  function memberBtn() {
+    var skip = false; try { skip = localStorage.getItem('bkb_test') === '1'; } catch (e) {}
+    if (welcome() || skip) { clearM(); return; }
+    if (document.getElementById('bkbm-box')) return;
+    var es = leaf('이메일'); if (!es) return;
+    while (es.parentElement && !es.parentElement.querySelector('input')) es = es.parentElement;
+    var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
+    var r = encodeURIComponent(location.pathname + location.search);
+    var x = document.createElement('div'); x.id = 'bkbm-box';
+    x.setAttribute('style', 'margin:0 0 24px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px;text-align:center');
+    x.innerHTML = '<div style="font-size:16px;font-weight:800;color:#e0245e">🎁 채널만 추가하면 복채 5,000원 쿠폰팩</div>' +
+      '<div style="font-size:14px;color:#444;margin-top:6px">' + (after ? '이번 결제가 <b style="color:#e0245e">' + after + '</b>으로 내려가요' : '이번 결제에 3,000원 바로 적용') + '</div>' +
+      '<a href="https://free.bokggaebi.com/mchk?r=' + r + '" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fee500;color:#191600;font-weight:800;font-size:16px;padding:15px 10px;border-radius:14px;text-decoration:none">' + KAKAO + '채널 추가하고 3,000원 할인받기</a>' +
+      '<div style="font-size:12.5px;color:#8a8a8a;margin-top:10px">추가 안 하고 결제해도 돼요</div>';
+    es.parentElement.insertBefore(x, es);
+  }
+  function run() {
+    fixMember();
+    if (!payPage()) { clear(); clearM(); return; }
+    if (member()) { clear(); memberBtn(); return; } clearM();   // 로그아웃한 기존 회원 기기(쿠폰 기록 남음)도 비회원과 똑같이 가입 버튼 보여 줌 (2026-11-29)
+    var pr = price(), after = pr > 3000 ? won(pr - 3000) : '';
+    if (!document.getElementById('bkbg-ban')) {
+      var es = leaf('이메일'); if (!es) return;
+      while (es.parentElement && !es.parentElement.querySelector('input')) es = es.parentElement;
+      var b = document.createElement('div'); b.id = 'bkbg-ban';
+      b.setAttribute('style', 'margin:0 0 24px;padding:14px 16px;text-align:center;background-image:linear-gradient(90deg,#ff3d7f,#ff7a59);border-radius:12px;color:#fff;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(255,61,127,.25)');
+      b.innerHTML = '🎁 잠깐! 가입하면 <b style="color:#fff3a6">복채 5,000원</b> 드려요';
+      es.parentElement.insertBefore(b, es);
+    }
+    if (!document.getElementById('bkbg-box')) {
+      var h = leaf('할인 쿠폰'); if (!h) return; var desc = h.nextElementSibling; if (!desc) return;
+      if (descOrig === null) { descOrig = desc.textContent; desc.id = 'bkbg-desc'; } desc.textContent = DESC_G;
+      var R = function (l, r) { return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px;color:#222"><span style="white-space:nowrap">' + l + '</span><span style="font-size:13px;color:#888;white-space:nowrap">' + r + '</span></div>'; };
+      var next = encodeURIComponent(location.pathname + location.search);
+      var x = document.createElement('div'); x.id = 'bkbg-box';
+      x.setAttribute('style', 'margin:12px 0 14px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px');
+      x.innerHTML = '<div style="padding:14px 16px;background:#fff;border:1.5px dashed #f0c98a;border-radius:12px"><div style="font-size:16px;font-weight:800;color:#e0245e">🎁 복채 5,000원 쿠폰팩</div>' +
+        R('○ 첫 번째 풀이 <b>3,000원</b>', '이번 결제에 적용') + R('○ 두 번째 풀이 <b>2,000원</b>', '두 번째 결제 때') +
+        '<div id="bkbg-after" style="margin-top:12px;padding-top:12px;border-top:1px solid #f0e6d6;font-size:14.5px;font-weight:800;color:#e0245e">⏰ 가입하면 지금 <span>' + after + '</span>에 결제돼요</div></div>' +
+        '<a href="/auth/kakao/start?next=' + next + '" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fee500;color:#191600;font-weight:800;font-size:16px;padding:15px 10px;border-radius:14px;text-decoration:none">' + KAKAO + '카카오로 3초 가입하고 쿠폰 받기</a>' +
+        '<div style="font-size:12.5px;color:#8a8a8a;margin-top:10px;text-align:center">가입 안 하고 결제해도 돼요</div>';
+      desc.parentElement.insertBefore(x, desc.nextSibling);
+    }
+    var af = document.getElementById('bkbg-after'); if (af) { af.style.display = after ? '' : 'none'; var sp = af.querySelector('span'); if (sp && sp.textContent !== after) sp.textContent = after; }
+  }
+  var q = 0; function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 150); }
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(sched, 1000); sched();
+})();
+
+/* ── 쿠폰팩 1인 1회: 회원 보관함(타이탄 결제 기록) 수로 쿠폰 결정 ──
+   보관함 0개 → 첫 번째 3,000원 / 1개 → 두 번째 2,000원 / 2개 이상 → 쿠폰 없음
+   (기존 GTM 쿠폰 스크립트는 그대로 두고, 그 스크립트가 보는 표시만 맞춰 줌) */
+(function () {
+  if (window.__bkbOrderGate) return; window.__bkbOrderGate = 1;
+  var C1 = '복채 쿠폰팩 · 첫 번째 풀이 3,000원', C2 = '복채 쿠폰팩 · 두 번째 풀이 2,000원';
+  var LS = window.localStorage, SS = window.sessionStorage;
+  function g(k) { try { return LS.getItem(k); } catch (e) { return null; } }
+  function s(k, v) { try { if (v === null) LS.removeItem(k); else LS.setItem(k, v); } catch (e) {} }
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function count(html) {
+    if (html.indexOf('아직 보관된 리포트가 없습니다') > -1) return 0;
+    var n = 0;
+    try {
+      var d = new DOMParser().parseFromString(html, 'text/html'), m = d.querySelector('main') || d.body, seen = {};
+      var a = m.querySelectorAll('a[href]');
+      for (var i = 0; i < a.length; i++) { var h = a[i].getAttribute('href') || ''; if (/\/library\/|report|result/i.test(h) && !seen[h]) { seen[h] = 1; n++; } }
+    } catch (e) {}
+    return n > 0 ? n : 1; /* 비어 있지 않은데 셀 수 없으면 최소 1개로 봄 */
+  }
+  function apply(n) {
+    var w = null; try { w = JSON.parse(g('bkb_welcome') || 'null'); } catch (e) {}
+    if (n >= 2) {
+      if (w && w.issuedAt && !w.gate) { s('bkb_welcome_orig', JSON.stringify(w)); s('bkb_welcome', JSON.stringify({ issuedAt: Date.now() - 30 * 86400e3, member: true, gate: 1 })); }
+      s('bkb_pack1_used', '1');
+    } else {
+      if (w && w.gate) { var o = g('bkb_welcome_orig'); s('bkb_welcome', o); s('bkb_welcome_orig', null); }
+      s('bkb_pack1_used', n === 1 ? '1' : null);
+    }
+  }
+  function leafIs(t) { var a = document.querySelectorAll('main *'); for (var i = 0; i < a.length; i++) if (!a[i].children.length && (a[i].textContent || '').trim() === t) return true; return false; }
+  function fix(n) {
+    /* 결제 화면에 이미 잘못된 쿠폰이 들어가 있으면 빼서 다시 맞춰지게 함 */
+    if (!/[?&]step=step_outro/.test(location.search)) return;
+    var bad = (n >= 1 && leafIs(C1)) || (n >= 2 && leafIs(C2)) || (n === 0 && leafIs(C2));
+    if (!bad) return;
+    var b = document.querySelector('button[aria-label="할인 쿠폰 해제"]'); if (b) b.click();
+  }
+  var busy = false;
+  function run(force) {
+    if (busy || !member()) return;
+    var c = null; try { c = JSON.parse(SS.getItem('bkb_ord') || 'null'); } catch (e) {}
+    var pay = /[?&]step=step_outro/.test(location.search);
+    if (c && !force && Date.now() - c.t < (pay ? 15e3 : 60e3)) { apply(c.n); fix(c.n); return; }
+    busy = true;
+    fetch('/library', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+      busy = false; if (!h) return;
+      var n = count(h); try { SS.setItem('bkb_ord', JSON.stringify({ n: n, t: Date.now() })); } catch (e) {}
+      apply(n); fix(n);
+    }).catch(function () { busy = false; });
+  }
+  run(true);
+  setInterval(function () { run(false); }, 2000);
+})();
+
+/* ── 첫 화면 '🎁 무료 사주' 칸 제목 옆 '전체보기' → 무료 사주 전체 목록(2칸 격자) ── */
+(function () {
+  if (window.__bkbFreeAll) return; window.__bkbFreeAll = 1;
+  function put() {
+    if (location.pathname !== '/') return;
+    var hs = document.querySelectorAll('h2,h3');
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if ((h.textContent || '').indexOf('무료 사주') < 0 || h.querySelector('.bkb-all')) continue;
+      h.style.display = 'flex'; h.style.alignItems = 'center'; h.style.justifyContent = 'space-between';
+      var a = document.createElement('a');
+      a.className = 'bkb-all'; a.href = 'https://free.bokggaebi.com/'; a.textContent = '전체보기 ›';
+      a.style.cssText = 'font-size:13px;font-weight:600;color:#aab3d9;text-decoration:none;flex-shrink:0;margin-left:8px';
+      h.appendChild(a);
+    }
+  }
+  put(); setInterval(put, 1000);
+})();
+
+/* ===== 복깨비 아이콘 메뉴 (I안) ===== */
+(function () { if (window.__bkbIcon) return; window.__bkbIcon = 1;
+  var ORDER = ["인생", "연애", "궁합", "재회", "결혼", "재물", "직업", "신년", "살풀이", "무료"], ICON = {"인생": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#a3b4ff\"/><stop offset=\"1\" stop-color=\"#5b6cff\"/></linearGradient></defs><path d=\"M2 20l6.5-10 4 5.5 3-4L22 20z\" fill=\"url(#bkbg_IDX)\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.8\" fill=\"#fff3c4\"/></svg>", "연애": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9fb4\"/><stop offset=\"1\" stop-color=\"#ff4d73\"/></linearGradient></defs><path d=\"M12 21s-8.5-5.2-8.5-11.4A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 3c0 6.2-8.5 11.4-8.5 11.4z\" fill=\"url(#bkbg_IDX)\"/><ellipse cx=\"8\" cy=\"9.5\" rx=\"1.8\" ry=\"1.2\" fill=\"#fff\" opacity=\".55\"/></svg>", "궁합": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffc27a\"/><stop offset=\"1\" stop-color=\"#ff8a1f\"/></linearGradient></defs><circle cx=\"8.8\" cy=\"12\" r=\"5.6\" fill=\"none\" stroke=\"url(#bkbg_IDX)\" stroke-width=\"3\"/><circle cx=\"15.2\" cy=\"12\" r=\"5.6\" fill=\"none\" stroke=\"url(#bkbg_IDX)\" stroke-width=\"3\"/></svg>", "재회": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#d7b8ff\"/><stop offset=\"1\" stop-color=\"#9a63ff\"/></linearGradient></defs><path d=\"M5 11a7 7 0 0 1 12.2-4.6L15 8.6h6.2V2.4l-2.1 2.1A10 10 0 0 0 2 11z\" fill=\"url(#bkbg_IDX)\"/><path d=\"M19 13a7 7 0 0 1-12.2 4.6L9 15.4H2.8v6.2l2.1-2.1A10 10 0 0 0 22 13z\" fill=\"url(#bkbg_IDX)\"/></svg>", "결혼": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb5e2\"/><stop offset=\"1\" stop-color=\"#ff5fb7\"/></linearGradient></defs><circle cx=\"12\" cy=\"15\" r=\"5.8\" fill=\"none\" stroke=\"url(#bkbg_IDX)\" stroke-width=\"3\"/><path d=\"M12 11.2 7.6 6.4 9.6 3.2h4.8l2 3.2z\" fill=\"#dff3ff\"/><path d=\"M7.6 6.4h8.8L12 11.2z\" fill=\"#a9dcff\"/><path d=\"M9.6 3.2 12 6.4 14.4 3.2z\" fill=\"#fff\"/><path d=\"M12 6.4v4.8\" stroke=\"#7cc6f5\" stroke-width=\".6\"/><circle cx=\"17.6\" cy=\"3.6\" r=\".9\" fill=\"#fff\"/></svg>", "재물": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe27a\"/><stop offset=\"1\" stop-color=\"#f2a900\"/></linearGradient></defs><circle cx=\"15.5\" cy=\"9\" r=\"6\" fill=\"url(#bkbg_IDX)\"/><circle cx=\"15.5\" cy=\"9\" r=\"4.3\" fill=\"none\" stroke=\"#fff6c8\" stroke-width=\"1\" opacity=\".7\"/><circle cx=\"9\" cy=\"14.5\" r=\"7\" fill=\"url(#bkbg_IDX)\" stroke=\"#fff6c8\" stroke-width=\"1\"/><circle cx=\"9\" cy=\"14.5\" r=\"5.1\" fill=\"none\" stroke=\"#fff6c8\" stroke-width=\"1.1\" opacity=\".75\"/><text x=\"9\" y=\"17.4\" font-size=\"8\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">₩</text><ellipse cx=\"6.6\" cy=\"10.8\" rx=\"1.8\" ry=\"1\" fill=\"#fff\" opacity=\".6\"/></svg>", "직업": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8fdcff\"/><stop offset=\"1\" stop-color=\"#1fa8e8\"/></linearGradient></defs><rect x=\"2.5\" y=\"7\" width=\"19\" height=\"13\" rx=\"2.6\" fill=\"url(#bkbg_IDX)\"/><path d=\"M8.5 7V5.2A1.7 1.7 0 0 1 10.2 3.5h3.6a1.7 1.7 0 0 1 1.7 1.7V7\" fill=\"none\" stroke=\"url(#bkbg_IDX)\" stroke-width=\"2\"/><rect x=\"10\" y=\"11.5\" width=\"4\" height=\"3\" rx=\".8\" fill=\"#fff\" opacity=\".85\"/></svg>", "신년": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9b8f\"/><stop offset=\"1\" stop-color=\"#f0473a\"/></linearGradient></defs><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16.5\" rx=\"3\" fill=\"url(#bkbg_IDX)\"/><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"5\" rx=\"2.5\" fill=\"#fff\" opacity=\".28\"/><rect x=\"7\" y=\"2.5\" width=\"2.2\" height=\"4.5\" rx=\"1.1\" fill=\"#fff\"/><rect x=\"14.8\" y=\"2.5\" width=\"2.2\" height=\"4.5\" rx=\"1.1\" fill=\"#fff\"/><path d=\"M12 11.3l1.4 2.8 3.1.4-2.2 2.1.5 3-2.8-1.5-2.8 1.5.5-3-2.2-2.1 3.1-.4z\" fill=\"#fff\"/></svg>", "살풀이": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb26b\"/><stop offset=\"1\" stop-color=\"#ff5a1f\"/></linearGradient></defs><path d=\"M12 22c-4.6 0-7.5-3-7.5-6.9 0-4.1 3.4-6.2 4-10.3 2.3 1.6 3.5 3.5 3.5 5.8 1.1-1.1 1.7-2.3 1.7-4 3 2.3 5.8 5.3 5.8 8.6 0 3.9-2.9 6.8-7.5 6.8z\" fill=\"url(#bkbg_IDX)\"/><path d=\"M12 21c-1.9 0-3.1-1.2-3.1-2.9 0-1.8 1.5-2.8 1.8-4.6 1.4 1 2.4 2.3 2.4 3.6.5-.5.8-1 .8-1.8 1.2 1 2 2 2 3 0 1.6-1.4 2.7-3.9 2.7z\" fill=\"#fff3c4\"/></svg>", "무료": "<svg viewBox=\"0 0 24 24\"><defs><linearGradient id=\"bkbg_IDX\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8ff0b4\"/><stop offset=\"1\" stop-color=\"#22b866\"/></linearGradient></defs><rect x=\"3\" y=\"10\" width=\"18\" height=\"11\" rx=\"2\" fill=\"url(#bkbg_IDX)\"/><rect x=\"2\" y=\"7\" width=\"20\" height=\"4.5\" rx=\"1.6\" fill=\"url(#bkbg_IDX)\"/><rect x=\"10.6\" y=\"7\" width=\"2.8\" height=\"14\" fill=\"#fff\" opacity=\".9\"/><path d=\"M12 7c-3 0-5.3-1-5.3-2.6S9.3 2.3 12 7zM12 7c3 0 5.3-1 5.3-2.6S14.7 2.3 12 7z\" fill=\"#fff\"/></svg>"}, FREE = 'https://free.bokggaebi.com/', n = 0;
+  var css = '#bkb-ic{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 2px;padding:12px 0 14px}'
+   + '.bkb-it{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-decoration:none!important}'
+   + '.bkb-it b{font-size:12.5px;font-weight:600;color:#e6e6ea;line-height:1}'
+   + '.bkb-t{position:relative;width:100%;max-width:62px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318);border:1px solid rgba(233,196,106,.45);box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}'
+   + '.bkb-t svg{width:30px;height:30px}'
+   + '.bkb-t em{position:absolute;top:-5px;right:-5px;font-style:normal;font-size:10px;font-weight:800;background:#ff4d3d;color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center}'
+   + '.bkb-on .bkb-t{border-color:#f3d27a;box-shadow:0 0 0 1px #f3d27a,0 0 12px rgba(243,210,122,.4)}.bkb-on b{color:#f3d27a}'
+   + '#bkb-icr{display:none;position:absolute;left:0;right:0;top:100%;padding:4px 0 9px 20px;border-top:1px solid rgba(255,255,255,.06);box-shadow:0 8px 14px rgba(0,0,0,.5)}#bkb-icr.on{display:block}'
+   + '#bkb-icr .rs{display:flex;gap:10px;overflow-x:auto;padding-right:44px;scrollbar-width:none}#bkb-icr .rs::-webkit-scrollbar{display:none}'
+   + '#bkb-icr .bkb-it{flex:0 0 auto;gap:4px}#bkb-icr .bkb-t{max-width:none}#bkb-icr .bkb-it b{font-size:11px}'
+   + '#bkb-icr .bkb-t{width:50px;height:34px;border-radius:10px}#bkb-icr .bkb-t svg{width:24px;height:24px}#bkb-icr .bkb-t em{width:15px;height:15px;font-size:9px}'
+   + '#bkb-icr .fd{position:absolute;right:0;top:0;bottom:0;width:56px;background:linear-gradient(to right,rgba(17,17,20,0),#111114 55%);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;pointer-events:none}'
+   + '#bkb-icr .ar{pointer-events:auto;cursor:pointer;width:26px;height:26px;border-radius:50%;background:#2a2930;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}'
+   + '#bkb-cpb{display:none;margin-left:auto;margin-right:10px;background:#fee500;color:#191600!important;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:999px;text-decoration:none!important;box-shadow:0 0 10px rgba(254,229,0,.35);white-space:nowrap}#bkb-cpb.on{display:inline-block}'
+   + 'html.bkb-icon div.sticky.top-0>nav{display:none!important}'
+   + 'html.bkb-menu div.aspect-\\[4\\/5\\]>img.object-cover{object-position:50% 0%!important}';
+  function links() { var m = {}, as = document.querySelectorAll('div.sticky.top-0 nav a');
+    for (var i = 0; i < as.length; i++) m[as[i].textContent.trim()] = as[i].getAttribute('href'); return m; }
+  function items(m) { var cur = new URLSearchParams(location.search).get('menu'), h = '';
+    for (var i = 0; i < ORDER.length; i++) { var k = ORDER[i], href = k === '무료' ? FREE : m[k]; if (!href) continue;
+      var on = cur && href.indexOf(cur) > -1 ? ' bkb-on' : '';
+      h += '<a class="bkb-it' + on + '" href="' + href + '"><span class="bkb-t">' + ICON[k].replace(/bkbg_IDX/g, 'bkbg' + (++n)) + (k === '무료' ? '<em>N</em>' : '') + '</span><b>' + k + '</b></a>'; }
+    return h; }
+  function put() {
+    if (location.pathname !== '/') { document.documentElement.classList.remove('bkb-icon'); return; }
+    var st = document.querySelector('div.sticky.top-0'); if (!st || !st.querySelector('nav a')) return;
+    if (!document.getElementById('bkb-ic-css')) { var s = document.createElement('style'); s.id = 'bkb-ic-css'; s.textContent = css; document.head.appendChild(s); }
+    var m = links(), key = location.search;
+    var g = document.getElementById('bkb-ic');
+    if (!g || g.getAttribute('data-k') !== key) { if (g) g.remove(); g = document.createElement('div'); g.id = 'bkb-ic'; g.setAttribute('data-k', key); g.innerHTML = items(m); }
+    var cc = document.getElementById('bkb-chcard'), after = cc || st;
+    if (after.nextElementSibling !== g) after.parentNode.insertBefore(g, after.nextSibling);
+    var r = document.getElementById('bkb-icr');
+    if (!r || r.getAttribute('data-k') !== key) { if (r) r.remove(); r = document.createElement('div'); r.id = 'bkb-icr'; r.setAttribute('data-k', key);
+      r.innerHTML = '<div class="rs">' + items(m) + '</div><span class="fd"><span class="ar">›</span></span>';
+      r.querySelector('.ar').onclick = function () { r.querySelector('.rs').scrollBy({ left: 220, behavior: 'smooth' }); }; }
+    if (r.parentNode !== st) st.appendChild(r);
+    var bg = getComputedStyle(st).backgroundColor; r.style.background = bg; r.querySelector('.fd').style.background = 'linear-gradient(to right,rgba(0,0,0,0),' + bg + ' 55%)';
+    var hd = st.querySelector('header'), c = document.getElementById('bkb-cpb');
+    if (hd && !c) { c = document.createElement('a'); c.id = 'bkb-cpb'; c.textContent = '💬 쿠폰 받기'; hd.insertBefore(c, hd.lastElementChild); }
+    if (c) c.href = cc ? cc.getAttribute('href') : '/auth/kakao/start';
+    document.documentElement.classList.add('bkb-icon');
+    document.documentElement.classList.toggle('bkb-menu', !!new URLSearchParams(location.search).get('menu')); tick(); }
+  function tick() { var st = document.querySelector('div.sticky.top-0'), g = document.getElementById('bkb-ic'), r = document.getElementById('bkb-icr'), c = document.getElementById('bkb-cpb'), cc = document.getElementById('bkb-chcard');
+    if (!st || !g || !r) return; var hb = st.querySelector('header').getBoundingClientRect().bottom;
+    r.classList.toggle('on', g.getBoundingClientRect().bottom < hb + 60);
+    if (c) c.classList.toggle('on', !!cc && cc.getBoundingClientRect().bottom < hb); }
+  window.addEventListener('scroll', tick, { passive: true });
+  put(); setInterval(put, 700); })();
+
+/* ===== 메뉴 화면 카드 가격 표시 (자동 맞춤) ===== */
+(function () { if (window.__bkbPrice) return; window.__bkbPrice = 1;
+  var st = document.createElement('style');
+  st.textContent = '.bkb-pr{width:100%;margin-top:4px}.bkb-pr .l1{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:14px}'
+    + '.bkb-pr .pc{color:#ff5a5a;font-weight:800;font-size:.94em}.bkb-pr .dp{color:#fff;font-weight:800;font-size:1.04em}'
+    + '.bkb-pr .op{color:#8a8a93;font-size:11.5px;margin-top:2px;white-space:nowrap}';
+  document.head.appendChild(st);
+  function won(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+  function fit(box) { var l = box.querySelector('.l1'); if (!l) return; var fs = 14; l.style.fontSize = fs + 'px';
+    while (l.offsetWidth > box.clientWidth && fs > 10) { fs -= 0.5; l.style.fontSize = fs + 'px'; } }
+  function fitAll() { var b = document.querySelectorAll('.bkb-pr'); for (var i = 0; i < b.length; i++) fit(b[i]); }
+  function get(id) {
+    return fetch('/f/' + id, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var o = (t.match(/originalPrice\\?"\s*:\s*([0-9]+)/) || [])[1], d = (t.match(/discountedPrice\\?"\s*:\s*([0-9]+)/) || [])[1];
+      return { o: o == null ? null : +o, d: d == null ? null : +d }; }); }
+  function html(v) { if (v.d == null && v.o == null) return '';
+    var d = v.d != null ? v.d : v.o, o = v.o;
+    if (!d) return '<div class="l1"><span class="dp">무료</span></div>';
+    if (!o || o <= d) return '<div class="l1"><span class="dp">' + won(d) + '</span></div>';
+    return '<div class="l1"><span class="pc">' + Math.round((1 - d / o) * 100) + '% 할인</span><span class="dp">' + won(d) + '</span></div><div class="op">정가 <s>' + won(o) + '</s></div>'; }
+  function run() {
+    if (location.pathname !== '/' || !new URLSearchParams(location.search).get('menu')) return;
+    var ims = document.querySelectorAll('div.aspect-\\[4\\/5\\]>img.object-cover');
+    for (var i = 0; i < ims.length; i++) { (function (a) {
+      if (!a || a.getAttribute('data-bkbp')) return; var m = (a.getAttribute('href') || '').match(/\/f\/([^/?#]+)/); if (!m) return;
+      var p = a.querySelector('p'); if (!p) return; a.setAttribute('data-bkbp', '1');
+      var w = p.parentElement; w.style.flexDirection = 'column'; w.style.alignItems = 'flex-start'; w.style.justifyContent = 'center';
+      get(m[1]).then(function (v) { var h = html(v); if (!h) return; var box = document.createElement('div'); box.className = 'bkb-pr'; box.innerHTML = h; w.appendChild(box); p.style.display = 'none'; box.style.marginTop = '0';
+        var im = a.querySelector('div.aspect-\\[4\\/5\\]'); if (im) im.style.aspectRatio = '2 / 3'; fit(box); }).catch(function () {});
+    })(ims[i].closest('a')); } }
+  window.addEventListener('resize', fitAll);
+  run(); setInterval(run, 800); })();
+
+/* ── 회원 결제 화면: 쿠폰팩을 이메일보다 먼저 보여 주기 (2026-12-02) ──
+   타이탄은 이메일이 들어가야 쿠폰을 결제 금액에 넣어 줌 → 그 전에도 쿠폰팩 상자를 미리 보여 주고,
+   '할인 쿠폰' 칸을 '이메일' 칸 위로 올림. 이메일을 넣으면 기존 GTM 쿠폰 스크립트가 그대로 적용하고, 상자는 '적용 완료'로 바뀜. */
+(function () {
+  if (window.__bkbPackFirst) return; window.__bkbPackFirst = 1;
+  var LS = window.localStorage;
+  function g(k) { try { return LS.getItem(k); } catch (e) { return null; } }
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function heading(t) { var h = document.querySelectorAll('main h2'); for (var i = 0; i < h.length; i++) if ((h[i].textContent || '').trim() === t) return h[i]; return null; }
+  function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+  function applied() {
+    var s = document.querySelectorAll('main section'); for (var i = 0; i < s.length; i++) { var t = s[i].innerText || ''; if (t.indexOf('최종 결제금액') > -1) return t.indexOf('쿠폰 할인') > -1; } return false;
+  }
+  function finalPrice() {
+    var s = document.querySelectorAll('main section'); for (var i = 0; i < s.length; i++) {
+      var t = s[i].innerText || ''; if (t.indexOf('최종 결제금액') > -1) { var m = t.split('최종 결제금액')[1].match(/([\d,]+)\s*원/); if (m) return +m[1].replace(/,/g, ''); }
+    } return 0;
+  }
+  function info() {
+    var w; try { w = JSON.parse(g('bkb_welcome') || 'null'); } catch (e) { w = null; }
+    if (!w || !w.issuedAt) return null;
+    var end = w.issuedAt + 7 * 864e5; if (Date.now() > end) return null;
+    var d = new Date(end), second = g('bkb_pack1_used') === '1';
+    return { amt: second ? 2000 : 3000, second: second, until: (d.getMonth() + 1) + '월 ' + d.getDate() + '일' };
+  }
+  function clear() {
+    var b = document.getElementById('bkbp-pre'); if (b) b.remove();
+    var h = document.querySelectorAll('[data-bkb-hid]'); for (var i = 0; i < h.length; i++) { h[i].style.display = ''; h[i].removeAttribute('data-bkb-hid'); }
+  }
+  function hide(el) { if (el && !el.hasAttribute('data-bkb-hid')) { el.style.display = 'none'; el.setAttribute('data-bkb-hid', '1'); } }
+  function run() {
+    var em = document.querySelector('input[placeholder="name@example.com"]');
+    if (!em || !member()) { clear(); return; }
+    var es = em.closest('section'), ch = heading('할인 쿠폰'), cs = ch && ch.closest('section');
+    if (!es || !cs || es.parentElement !== cs.parentElement) return;
+    var p = es.parentElement;
+    if (p.dataset.bkbOrd !== '1') {
+      p.style.display = 'flex'; p.style.flexDirection = 'column';
+      var kids = p.children; for (var i = 0; i < kids.length; i++) kids[i].style.order = String(i * 10);
+      p.dataset.bkbOrd = '1';
+    }
+    var ei = Array.prototype.indexOf.call(p.children, es); cs.style.order = String(ei * 10 - 5);
+    var I = info();
+    if (!I) { clear(); return; }
+    var ok = applied();
+    hide(document.getElementById('bkb-pack'));
+    hide(document.getElementById('bkb-hint'));
+    for (var sib = ch.nextElementSibling; sib; sib = sib.nextElementSibling) if (sib.id !== 'bkbp-pre') hide(sib);
+    if (ch.parentElement !== cs) for (var sib2 = ch.parentElement.nextElementSibling; sib2; sib2 = sib2.nextElementSibling) hide(sib2);
+    var fp = finalPrice(), after = ok ? (fp ? won(fp) : '') : (fp > I.amt ? won(fp - I.amt) : '');
+    var R = function (l, r, dim) { return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px;color:' + (dim ? '#aaa' : '#222') + '"><span style="white-space:nowrap">' + l + '</span><span style="font-size:13px;color:#888;white-space:nowrap">' + r + '</span></div>'; };
+    var html = '<div style="padding:14px 16px;background:#fff;border:1.5px dashed #f0c98a;border-radius:12px"><div style="font-size:16px;font-weight:800;color:#e0245e">🎁 복채 5,000원 쿠폰팩</div>' +
+      (I.second ? R('✓ 첫 번째 풀이 <b>3,000원</b>', '사용 완료', 1) + R('✓ 두 번째 풀이 <b>2,000원</b>', '이번 결제에 적용')
+                : R('✓ 첫 번째 풀이 <b>3,000원</b>', '이번 결제에 적용') + R('○ 두 번째 풀이 <b>2,000원</b>', '두 번째 결제 때')) +
+      '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #f0e6d6;font-size:14.5px;font-weight:800;color:#e0245e">⏰ ' + (I.second ? '' : '두 장 모두 ') + I.until + '까지만 쓸 수 있어요</div></div>' +
+      (ok ? '<div style="margin-top:12px;text-align:center;font-size:15px;font-weight:800;color:#0a7a3d;background:#e8f8ee;border-radius:12px;padding:12px 10px">✓ 쿠폰 적용 완료' + (after ? ' · 지금 ' + after + '에 결제돼요' : '') + '</div>'
+          : (after ? '<div id="bkbp-go" style="margin-top:12px;text-align:center;font-size:15px;font-weight:800;color:#191600;background:#fee500;border-radius:12px;padding:12px 10px;cursor:pointer">📧 아래에 이메일만 넣으면 지금 ' + after + '에 결제돼요</div>' : ''));
+    var b = document.getElementById('bkbp-pre');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'bkbp-pre';
+      b.setAttribute('style', 'margin:12px 0 14px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px');
+      ch.parentNode.insertBefore(b, ch.nextSibling);
+      b.addEventListener('click', function (e) { if (e.target.closest('#bkbp-go')) { var x = document.querySelector('input[placeholder="name@example.com"]'); if (x) { x.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { try { x.focus(); } catch (er) {} }, 350); } } });
+    }
+    if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; }
+  }
+  var q = 0; function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 150); }
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(sched, 1000); sched();
+})();
+
+/* ── 카카오 가입 후 결제 화면 자동 복귀 (2026-12-02) ──
+   가입 버튼(/auth/kakao/start?next=…)을 누를 때 돌아갈 주소를 기억해 두었다가,
+   로그인 직후 사이트 첫 화면(/)에 떨어지면 그 주소로 되돌려 보냄. 5분 안에만 동작. */
+(function () {
+  if (window.__bkbRet) return; window.__bkbRet = 1;
+  var KEY = 'bkb_ret', MAX = 5 * 60 * 1000;
+  function get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function del() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function safe(u) { return typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/' && u.charAt(1) !== '\\'; }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="/auth/kakao/start"]') : null;
+    if (!a) return;
+    try {
+      var u = new URL(a.getAttribute('href'), location.origin);
+      var nx = u.searchParams.get('next');
+      if (safe(nx) && nx.split('?')[0] !== '/') localStorage.setItem(KEY, JSON.stringify({ u: nx, t: Date.now() }));
+    } catch (e) {}
+  }, true);
+  function isMember() {
+    var s = document.querySelectorAll('script');
+    for (var i = 0; i < s.length; i++) {
+      var t = s[i].textContent || '';
+      if (t.indexOf('currentMember') < 0) continue;
+      if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+      if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+    }
+    return null;
+  }
+  var tries = 0;
+  function check() {
+    var r = get(); if (!r) return;
+    if (!r.u || !safe(r.u) || Date.now() - r.t > MAX) { del(); return; }
+    var m = isMember();
+    if (m === null && tries++ < 5) { setTimeout(check, 500); return; }
+    if (m !== true) return;                       // 아직 로그인 전이면 그대로 둠
+    del();
+    if (location.pathname === '/' && location.pathname + location.search !== r.u) location.replace(r.u);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check); else check();
+})();
+
+/* ── 결제 화면 할인 띠 글자 키우기 (2026-12-02) ── */
+(function () {
+  if (document.getElementById('bkb-timer-size')) return;
+  var s = document.createElement('style'); s.id = 'bkb-timer-size';
+  s.textContent = '#bkb-timer{font-size:16px!important;padding:13px 14px!important}#bkb-left{font-size:15px!important}';
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* ── 로그아웃 상태에서는 "쿠폰팩이 주머니에 들어왔어요" 축하 팝업 안 띄우기 (2026-12-02) ── */
+(function () {
+  if (window.__bkbPnFix) return; window.__bkbPnFix = 1;
+  function isMember() {
+    var s = document.querySelectorAll('script');
+    for (var i = 0; i < s.length; i++) {
+      var t = s[i].textContent || '';
+      if (t.indexOf('currentMember') < 0) continue;
+      if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+      if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+    }
+    return null;
+  }
+  function run() {
+    if (isMember() !== false) return;
+    try { localStorage.removeItem('bkb_pack_new'); } catch (e) {}
+    var el = document.getElementById('bkb-packnew'); if (el) el.remove();
+  }
+  run();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  new MutationObserver(function () { if (document.getElementById('bkb-packnew')) run(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+
+/* ── 복깨비 앱(홈 화면 설치) + 오늘의 운세 (2026-12-03) ── */
+(function () {
+  if (window.__bkbApp) return; window.__bkbApp = 1;
+  var BASE = 'https://bokggaebi.github.io/free/';
+  var ORIGIN = location.origin;
+  var UA = navigator.userAgent || '';
+  var isKakao = /KAKAOTALK/i.test(UA);
+  var isIOS = /iPhone|iPad|iPod/i.test(UA);
+  var deferred = null;
+
+  /* 1) 앱 설치 정보: 아이콘을 누르면 항상 첫 화면(/?app=1)으로 */
+  try {
+    if (!document.querySelector('link[rel="manifest"]')) {
+      var mf = {
+        name: '복깨비 사주', short_name: '복깨비', id: '/', start_url: ORIGIN + '/?app=1', scope: ORIGIN + '/',
+        display: 'standalone', background_color: '#0b0a12', theme_color: '#0b0a12',
+        icons: [
+          { src: BASE + 'bkf_icon192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      };
+      var l = document.createElement('link'); l.rel = 'manifest';
+      l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mf));
+      document.head.appendChild(l);
+      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = BASE + 'bkf_icon192.png'; document.head.appendChild(ai);
+      var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-title'; mt.content = '복깨비'; document.head.appendChild(mt);
+    }
+  } catch (e) { }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+  });
+  window.addEventListener('appinstalled', function () { deferred = null; });
+
+  /* 앱으로 열었는지 판단 */
+  var qs = new URLSearchParams(location.search);
+  try { if (qs.get('app') === '1') sessionStorage.setItem('bkb_app', '1'); } catch (e) { }
+  function inApp() {
+    try {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.navigator.standalone) return true;
+      return sessionStorage.getItem('bkb_app') === '1';
+    } catch (e) { return false; }
+  }
+  if (qs.get('app') === '1') { try { qs.delete('app'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } catch (e) { } }
+
+  /* 공통 스타일 */
+  var css = '#bkb-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center}' +
+    '#bkb-sheet{width:100%;max-width:480px;background:#fff7e8;border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));font-family:"Noto Sans KR",-apple-system,sans-serif;color:#2a1a08;box-sizing:border-box;word-break:keep-all}' +
+    '#bkb-sheet .bd{display:inline-block;font-size:13px;font-weight:700;background:#ffe08a;color:#6b4a00;border-radius:8px;padding:3px 9px}' +
+    '#bkb-sheet .ic{width:76px;height:76px;border-radius:18px;display:block;margin:14px 0 10px;box-shadow:0 6px 18px rgba(0,40,120,.25)}' +
+    '#bkb-sheet h2{margin:0 0 8px;font-size:23px;line-height:1.4;font-weight:900}#bkb-sheet p{margin:0;font-size:15px;line-height:1.6;color:#6b5a44}' +
+    '#bkb-sheet .go{display:block;width:100%;margin-top:18px;background:#e2522b;color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}' +
+    '#bkb-sheet .later{display:block;width:100%;margin-top:8px;background:none;border:0;color:#9a8a74;font-size:14px;padding:10px;font-family:inherit;cursor:pointer}' +
+    '#bkb-sheet ol{margin:14px 0 0;padding-left:20px;font-size:15px;line-height:1.8;color:#2a1a08}#bkb-sheet ol b{color:#e2522b}' +
+    '#bkb-page{position:fixed;inset:0;z-index:2147483100;background:#fff7e8;overflow-y:auto;font-family:"Noto Sans KR",-apple-system,sans-serif;color:#2a1a08;word-break:keep-all;-webkit-overflow-scrolling:touch}' +
+    '#bkb-page .in{max-width:480px;margin:0 auto;padding:48px 24px calc(28px + env(safe-area-inset-bottom));box-sizing:border-box;min-height:100%;display:flex;flex-direction:column}' +
+    '#bkb-page .top{display:flex;align-items:center;gap:16px}#bkb-page .top img{width:92px;height:92px;border-radius:22px;box-shadow:0 8px 22px rgba(0,40,120,.25)}' +
+    '#bkb-page .top b{display:block;font-size:26px;font-weight:900}#bkb-page .top span{display:block;margin-top:4px;font-size:14px;color:#9a6a2a;font-weight:700}' +
+    '#bkb-page .bd{display:inline-block;margin-top:26px;font-size:13px;font-weight:700;background:#ffe08a;color:#6b4a00;border-radius:8px;padding:3px 9px;align-self:flex-start}' +
+    '#bkb-page h2{margin:10px 0 8px;font-size:24px;line-height:1.4;font-weight:900}#bkb-page p{margin:0;font-size:15px;line-height:1.6;color:#6b5a44}' +
+    '#bkb-page .go{display:block;width:100%;margin-top:28px;background:#e2522b;color:#fff;border:0;border-radius:14px;padding:18px;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer}' +
+    '#bkb-page .later{display:block;width:100%;margin-top:8px;background:none;border:0;color:#9a8a74;font-size:14px;padding:10px;font-family:inherit;cursor:pointer}' +
+    '#bkb-page ol{margin:22px 0 0;padding-left:20px;font-size:16px;line-height:1.9}#bkb-page ol b{color:#e2522b}' +
+    '#bkb-fortune{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;background:#0b0a12;-webkit-overflow-scrolling:touch}' +
+    '.bkb-fcard{position:relative;display:block;aspect-ratio:9/16;width:100%;overflow:hidden;border-radius:.75rem;background:radial-gradient(circle at 50% 38%,#1d3c9a 0,#0d1640 55%,#070a1c 100%);text-decoration:none;color:#fff}' +
+    '.bkb-fcard img{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);border-radius:22%}' +
+    '.bkb-fcard .tg{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;background:#FEE500;color:#1a1300;border-radius:6px;padding:2px 7px}' +
+    '.bkb-fcard .tx{position:absolute;left:0;right:0;bottom:0;padding:10px 10px 12px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.4),transparent)}' +
+    '@keyframes bkbPulse{0%,100%{box-shadow:0 0 0 0 rgba(254,229,0,.9)}50%{box-shadow:0 0 0 8px rgba(254,229,0,0)}}.bkb-fcard.bkb-pulse{animation:bkbPulse 1.2s ease-in-out infinite;outline:3px solid #FEE500;outline-offset:-3px}' +
+    '.bkb-fcard .tx b{display:block;font-size:14px;line-height:1.35}.bkb-fcard .tx span{display:block;margin-top:4px;font-size:11px;line-height:1.35;color:rgba(255,255,255,.8)}';
+  function addCss() { if (document.getElementById('bkb-app-css')) return; var s = document.createElement('style'); s.id = 'bkb-app-css'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
+
+  /* 2) 설치 안내 창 */
+  function closeSheet() { var b = document.getElementById('bkb-sheet-bg'); if (b) b.remove(); }
+  function sheet(inner) {
+    addCss(); closeSheet();
+    var bg = document.createElement('div'); bg.id = 'bkb-sheet-bg';
+    bg.innerHTML = '<div id="bkb-sheet"><span class="bd">매일 무료</span><img class="ic" src="' + BASE + 'bkf_icon192.png" alt="">' + inner + '<button class="later" data-x="1">나중에 할게요</button></div>';
+    bg.addEventListener('click', function (e) { if (e.target === bg || e.target.closest('[data-x]')) closeSheet(); });
+    document.body.appendChild(bg);
+    return bg;
+  }
+  var HEAD = '<h2>오늘 내 운의 흐름,<br>매일 무료로 챙겨요</h2><p>연애·재물·일·건강, 내 사주로 읽는 하루 점수.<br>복깨비 앱을 설치하면 매일 바로 열려요.</p>';
+  var BTN = '앱 설치하고 무료 운세 보기';
+  var GUIDE_IOS = '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>';
+  var GUIDE_AND = '<ol><li>브라우저 오른쪽 위나 아래의 <b>메뉴(⋮ 또는 ≡)</b>를 누르세요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>';
+  function tapped() { try { return sessionStorage.getItem('bkb_tapped') === '1'; } catch (e) { return false; } }
+  function doPrompt(onFail) {
+    var tries = 0;
+    (function go() {
+      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); } catch (e) { onFail(); } return; }
+      if (tries++ < 8) { setTimeout(go, 250); return; }
+      onFail();
+    })();
+  }
+  function showInstall() {
+    if (isIOS) { sheet(HEAD + GUIDE_IOS); return; }
+    if (tapped() && !isKakao) {
+      /* 카톡 팝업을 이미 본 손님: 우리 팝업 없이 바로 크롬 확인 창 */
+      doPrompt(function () { sheet(HEAD + GUIDE_AND); });
+      return;
+    }
+    var bg = sheet(HEAD + '<button class="go" data-go="1">' + BTN + '</button>');
+    bg.querySelector('[data-go]').onclick = function () {
+      if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap'); return; }
+      var btn = this;
+      doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
+    };
+  }
+
+  /* 2-1) 카톡에서 넘어온 손님: 첫 화면 대신 설치 전용 화면 */
+  function closePage() { var p = document.getElementById('bkb-page'); if (p) p.remove(); document.documentElement.style.overflow = ''; }
+  function installPage() {
+    addCss(); closePage();
+    var pg = document.createElement('div'); pg.id = 'bkb-page';
+    pg.innerHTML = '<div class="in"><div class="top"><img src="' + BASE + 'bkf_icon192.png" alt=""><div><b>복깨비</b><span>복깨비 사주 · 오늘의 운세</span></div></div>' +
+      '<span class="bd">매일 무료</span>' + HEAD.replace('<h2>', '<h2>') +
+      '<div class="act"><button class="go" data-go="1">설치</button></div><button class="later" data-x="1">나중에 할게요</button></div>';
+    document.body.appendChild(pg);
+    document.documentElement.style.overflow = 'hidden';
+    pg.querySelector('[data-x]').onclick = closePage;
+    var act = pg.querySelector('.act');
+    pg.querySelector('[data-go]').onclick = function () {
+      if (isIOS) { act.innerHTML = GUIDE_IOS; return; }
+      var tries = 0;
+      (function go() {
+        if (deferred) {
+          var d = deferred; deferred = null;
+          try {
+            d.prompt();
+            if (d.userChoice) d.userChoice.then(function (r) {
+              if (r && r.outcome === 'accepted') act.innerHTML = '<p style="margin-top:24px;font-size:17px;color:#2a1a08"><b>설치 완료!</b><br>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.</p>';
+            });
+          } catch (e) { act.innerHTML = GUIDE_AND; }
+          return;
+        }
+        if (tries++ < 8) { setTimeout(go, 250); return; }
+        act.innerHTML = GUIDE_AND;
+      })();
+    };
+  }
+  function showDone() {
+    sheet('<h2>설치 완료!</h2><p>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.<br>첫 화면의 <b>오늘의 운세</b>에서 매일 무료로 볼 수 있어요.</p>');
+  }
+
+  /* 3) 오늘의 운세 화면 (앱 안에서만) */
+  var loading = false;
+  function loadFortune(cb) {
+    if (window.BKFUI) return cb();
+    if (loading) return; loading = true;
+    var s = document.createElement('script'); s.src = BASE + 'bkf_fortune.js?v=1';
+    s.onload = function () { loading = false; cb(); }; s.onerror = function () { loading = false; };
+    document.head.appendChild(s);
+  }
+  function closeFortune() {
+    var f = document.getElementById('bkb-fortune'); if (f) f.remove();
+    document.documentElement.style.overflow = '';
+  }
+  window.BKF_CLOSE = function () {
+    if (history.state && history.state.bkf) history.back(); else closeFortune();
+  };
+  function openFortune(push) {
+    if (!inApp()) { showInstall(); return; }
+    addCss();
+    loadFortune(function () {
+      if (document.getElementById('bkb-fortune')) return;
+      var box = document.createElement('div'); box.id = 'bkb-fortune';
+      var root = document.createElement('div'); box.appendChild(root);
+      document.body.appendChild(box);
+      document.documentElement.style.overflow = 'hidden';
+      if (push) { try { history.pushState({ bkf: 1 }, '', location.pathname + location.search); } catch (e) { } }
+      window.BKFUI.mount(root);
+    });
+  }
+  window.addEventListener('popstate', function () { if (document.getElementById('bkb-fortune')) closeFortune(); });
+  window.bkbOpenFortune = function () { openFortune(true); };
+
+  /* 4) 첫 화면 무료 메뉴 맨 앞에 '오늘의 운세' 카드 */
+  function addCard() {
+    if (location.pathname !== '/') return;
+    var ps = document.querySelectorAll('a p');
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i].textContent.trim() !== '무료') continue;
+      var a = ps[i].closest('a'), slide = a && a.parentElement, track = slide && slide.parentElement;
+      if (!track || track.querySelector('[data-bkb-fcard]')) continue;
+      addCss();
+      var ns = document.createElement('div');
+      ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
+      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
+      ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
+      if (tapped() && !inApp()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
+      track.insertBefore(ns, track.firstChild);
+    }
+  }
+
+  /* 5) 주소로 들어온 경우 (/?bkf=1 운세, /?bkf=install 설치 안내) */
+  function fromUrl() {
+    var v = new URLSearchParams(location.search).get('bkf');
+    if (!v) return;
+    try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao) { highlight(); return; } installPage(); }
+    else openFortune(false);
+  }
+
+  function highlight() {
+    var n = 0;
+    (function f() {
+      var c = document.querySelector('[data-bkb-fcard] .bkb-fcard');
+      if (!c) { if (n++ < 20) setTimeout(f, 300); return; }
+      addCss();
+      c.classList.add('bkb-pulse');
+      var tg = c.querySelector('.tg'); if (tg) tg.textContent = '여기를 눌러 주세요';
+      c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    })();
+  }
+  function start() {
+    addCard(); fromUrl();
+    var t = null;
+    new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; addCard(); }, 300); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
