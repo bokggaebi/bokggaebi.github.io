@@ -517,28 +517,31 @@
     return bg;
   }
   var HEAD = '<h2>오늘 내 운의 흐름,<br>매일 무료로 챙겨요</h2><p>연애·재물·일·건강, 내 사주로 읽는 하루 점수.<br>복깨비 앱을 설치하면 매일 바로 열려요.</p>';
-  function showInstall() {
-    if (isKakao) {
-      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap');
-      return;
-    }
+  var BTN = '앱 설치하고 무료 운세 보기';
+  var GUIDE_IOS = '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>';
+  var GUIDE_AND = '<ol><li>브라우저 오른쪽 위나 아래의 <b>메뉴(⋮ 또는 ≡)</b>를 누르세요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>';
+  function tapped() { try { return sessionStorage.getItem('bkb_tapped') === '1'; } catch (e) { return false; } }
+  function doPrompt(onFail) {
     var tries = 0;
     (function go() {
-      if (deferred) {
-        var d = deferred; deferred = null;
-        try { d.prompt(); } catch (e) { guide(); }
-        return;
-      }
-      if (!isIOS && tries++ < 8) { setTimeout(go, 250); return; }
-      guide();
+      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); } catch (e) { onFail(); } return; }
+      if (tries++ < 8) { setTimeout(go, 250); return; }
+      onFail();
     })();
   }
-  function guide() {
-    if (isIOS) {
-      sheet(HEAD + '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>');
+  function showInstall() {
+    if (isIOS) { sheet(HEAD + GUIDE_IOS); return; }
+    if (tapped() && !isKakao) {
+      /* 카톡 팝업을 이미 본 손님: 우리 팝업 없이 바로 크롬 확인 창 */
+      doPrompt(function () { sheet(HEAD + GUIDE_AND); });
       return;
     }
-    sheet(HEAD + '<ol><li>브라우저 오른쪽 위나 아래의 <b>메뉴(⋮ 또는 ≡)</b>를 누르세요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>');
+    var bg = sheet(HEAD + '<button class="go" data-go="1">' + BTN + '</button>');
+    bg.querySelector('[data-go]').onclick = function () {
+      if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap'); return; }
+      var btn = this;
+      doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
+    };
   }
   function showDone() {
     sheet('<h2>설치 완료!</h2><p>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.<br>첫 화면의 <b>오늘의 운세</b>에서 매일 무료로 볼 수 있어요.</p>');
@@ -598,7 +601,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (inApp()) return; highlight(); }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } highlight(); }
     else openFortune(false);
   }
 
