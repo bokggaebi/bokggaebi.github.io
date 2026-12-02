@@ -497,6 +497,15 @@
     '#bkb-sheet .go{display:block;width:100%;margin-top:18px;background:#e2522b;color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}' +
     '#bkb-sheet .later{display:block;width:100%;margin-top:8px;background:none;border:0;color:#9a8a74;font-size:14px;padding:10px;font-family:inherit;cursor:pointer}' +
     '#bkb-sheet ol{margin:14px 0 0;padding-left:20px;font-size:15px;line-height:1.8;color:#2a1a08}#bkb-sheet ol b{color:#e2522b}' +
+    '#bkb-page{position:fixed;inset:0;z-index:2147483100;background:#fff7e8;overflow-y:auto;font-family:"Noto Sans KR",-apple-system,sans-serif;color:#2a1a08;word-break:keep-all;-webkit-overflow-scrolling:touch}' +
+    '#bkb-page .in{max-width:480px;margin:0 auto;padding:48px 24px calc(28px + env(safe-area-inset-bottom));box-sizing:border-box;min-height:100%;display:flex;flex-direction:column}' +
+    '#bkb-page .top{display:flex;align-items:center;gap:16px}#bkb-page .top img{width:92px;height:92px;border-radius:22px;box-shadow:0 8px 22px rgba(0,40,120,.25)}' +
+    '#bkb-page .top b{display:block;font-size:26px;font-weight:900}#bkb-page .top span{display:block;margin-top:4px;font-size:14px;color:#9a6a2a;font-weight:700}' +
+    '#bkb-page .bd{display:inline-block;margin-top:26px;font-size:13px;font-weight:700;background:#ffe08a;color:#6b4a00;border-radius:8px;padding:3px 9px;align-self:flex-start}' +
+    '#bkb-page h2{margin:10px 0 8px;font-size:24px;line-height:1.4;font-weight:900}#bkb-page p{margin:0;font-size:15px;line-height:1.6;color:#6b5a44}' +
+    '#bkb-page .go{display:block;width:100%;margin-top:28px;background:#e2522b;color:#fff;border:0;border-radius:14px;padding:18px;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer}' +
+    '#bkb-page .later{display:block;width:100%;margin-top:8px;background:none;border:0;color:#9a8a74;font-size:14px;padding:10px;font-family:inherit;cursor:pointer}' +
+    '#bkb-page ol{margin:22px 0 0;padding-left:20px;font-size:16px;line-height:1.9}#bkb-page ol b{color:#e2522b}' +
     '#bkb-fortune{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;background:#0b0a12;-webkit-overflow-scrolling:touch}' +
     '.bkb-fcard{position:relative;display:block;aspect-ratio:9/16;width:100%;overflow:hidden;border-radius:.75rem;background:radial-gradient(circle at 50% 38%,#1d3c9a 0,#0d1640 55%,#070a1c 100%);text-decoration:none;color:#fff}' +
     '.bkb-fcard img{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);border-radius:22%}' +
@@ -541,6 +550,38 @@
       if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap'); return; }
       var btn = this;
       doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
+    };
+  }
+
+  /* 2-1) 카톡에서 넘어온 손님: 첫 화면 대신 설치 전용 화면 */
+  function closePage() { var p = document.getElementById('bkb-page'); if (p) p.remove(); document.documentElement.style.overflow = ''; }
+  function installPage() {
+    addCss(); closePage();
+    var pg = document.createElement('div'); pg.id = 'bkb-page';
+    pg.innerHTML = '<div class="in"><div class="top"><img src="' + BASE + 'bkf_icon192.png" alt=""><div><b>복깨비</b><span>복깨비 사주 · 오늘의 운세</span></div></div>' +
+      '<span class="bd">매일 무료</span>' + HEAD.replace('<h2>', '<h2>') +
+      '<div class="act"><button class="go" data-go="1">설치</button></div><button class="later" data-x="1">나중에 할게요</button></div>';
+    document.body.appendChild(pg);
+    document.documentElement.style.overflow = 'hidden';
+    pg.querySelector('[data-x]').onclick = closePage;
+    var act = pg.querySelector('.act');
+    pg.querySelector('[data-go]').onclick = function () {
+      if (isIOS) { act.innerHTML = GUIDE_IOS; return; }
+      var tries = 0;
+      (function go() {
+        if (deferred) {
+          var d = deferred; deferred = null;
+          try {
+            d.prompt();
+            if (d.userChoice) d.userChoice.then(function (r) {
+              if (r && r.outcome === 'accepted') act.innerHTML = '<p style="margin-top:24px;font-size:17px;color:#2a1a08"><b>설치 완료!</b><br>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.</p>';
+            });
+          } catch (e) { act.innerHTML = GUIDE_AND; }
+          return;
+        }
+        if (tries++ < 8) { setTimeout(go, 250); return; }
+        act.innerHTML = GUIDE_AND;
+      })();
     };
   }
   function showDone() {
@@ -602,7 +643,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } highlight(); }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao) { highlight(); return; } installPage(); }
     else openFortune(false);
   }
 
