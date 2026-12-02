@@ -408,3 +408,11 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check); else check();
 })();
+
+/* ── 결제 화면 할인 띠 글자 키우기 (2026-12-02) ── */
+(function () {
+  if (document.getElementById('bkb-timer-size')) return;
+  var s = document.createElement('style'); s.id = 'bkb-timer-size';
+  s.textContent = '#bkb-timer{font-size:16px!important;padding:13px 14px!important}#bkb-left{font-size:15px!important}';
+  (document.head || document.documentElement).appendChild(s);
+})();
