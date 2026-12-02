@@ -473,9 +473,8 @@
   } catch (e) { }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
-    if (document.getElementById('bkb-sheet-bg') && !document.querySelector('#bkb-sheet .go')) showInstall();
   });
-  window.addEventListener('appinstalled', function () { deferred = null; showDone(); });
+  window.addEventListener('appinstalled', function () { deferred = null; });
 
   /* 앱으로 열었는지 판단 */
   var qs = new URLSearchParams(location.search);
@@ -503,6 +502,7 @@
     '.bkb-fcard img{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);border-radius:22%}' +
     '.bkb-fcard .tg{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;background:#FEE500;color:#1a1300;border-radius:6px;padding:2px 7px}' +
     '.bkb-fcard .tx{position:absolute;left:0;right:0;bottom:0;padding:10px 10px 12px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.4),transparent)}' +
+    '@keyframes bkbPulse{0%,100%{box-shadow:0 0 0 0 rgba(254,229,0,.9)}50%{box-shadow:0 0 0 8px rgba(254,229,0,0)}}.bkb-fcard.bkb-pulse{animation:bkbPulse 1.2s ease-in-out infinite;outline:3px solid #FEE500;outline-offset:-3px}' +
     '.bkb-fcard .tx b{display:block;font-size:14px;line-height:1.35}.bkb-fcard .tx span{display:block;margin-top:4px;font-size:11px;line-height:1.35;color:rgba(255,255,255,.8)}';
   function addCss() { if (document.getElementById('bkb-app-css')) return; var s = document.createElement('style'); s.id = 'bkb-app-css'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
 
@@ -519,21 +519,21 @@
   var HEAD = '<h2>오늘 내 운의 흐름,<br>매일 무료로 챙겨요</h2><p>연애·재물·일·건강, 내 사주로 읽는 하루 점수.<br>복깨비 앱을 설치하면 매일 바로 열려요.</p>';
   function showInstall() {
     if (isKakao) {
-      var bg = sheet(HEAD + '<button class="go" data-k="1">앱 설치하고 무료 운세 보기</button>');
-      bg.querySelector('[data-k]').onclick = function () {
-        location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=install');
-      };
+      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap');
       return;
     }
-    if (deferred) {
-      var bg2 = sheet(HEAD + '<button class="go" data-i="1">앱 설치하기</button>');
-      bg2.querySelector('[data-i]').onclick = function () {
+    var tries = 0;
+    (function go() {
+      if (deferred) {
         var d = deferred; deferred = null;
-        d.prompt();
-        d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') showDone(); else closeSheet(); }).catch(function () { });
-      };
-      return;
-    }
+        try { d.prompt(); } catch (e) { guide(); }
+        return;
+      }
+      if (!isIOS && tries++ < 8) { setTimeout(go, 250); return; }
+      guide();
+    })();
+  }
+  function guide() {
     if (isIOS) {
       sheet(HEAD + '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>');
       return;
@@ -598,10 +598,21 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install') { if (inApp()) return; setTimeout(showInstall, 900); }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; highlight(); }
     else openFortune(false);
   }
 
+  function highlight() {
+    var n = 0;
+    (function f() {
+      var c = document.querySelector('[data-bkb-fcard] .bkb-fcard');
+      if (!c) { if (n++ < 20) setTimeout(f, 300); return; }
+      addCss();
+      c.classList.add('bkb-pulse');
+      var tg = c.querySelector('.tg'); if (tg) tg.textContent = '여기를 눌러 주세요';
+      c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    })();
+  }
   function start() {
     addCard(); fromUrl();
     var t = null;
