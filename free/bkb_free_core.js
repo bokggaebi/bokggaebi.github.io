@@ -293,3 +293,77 @@
     })(ims[i].closest('a')); } }
   window.addEventListener('resize', fitAll);
   run(); setInterval(run, 800); })();
+
+/* ── 회원 결제 화면: 쿠폰팩을 이메일보다 먼저 보여 주기 (2026-12-02) ──
+   타이탄은 이메일이 들어가야 쿠폰을 결제 금액에 넣어 줌 → 그 전에도 쿠폰팩 상자를 미리 보여 주고,
+   '할인 쿠폰' 칸을 '이메일' 칸 위로 올림. 이메일을 넣으면 기존 GTM 쿠폰 스크립트가 그대로 적용하고, 상자는 '적용 완료'로 바뀜. */
+(function () {
+  if (window.__bkbPackFirst) return; window.__bkbPackFirst = 1;
+  var LS = window.localStorage;
+  function g(k) { try { return LS.getItem(k); } catch (e) { return null; } }
+  function member() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function heading(t) { var h = document.querySelectorAll('main h2'); for (var i = 0; i < h.length; i++) if ((h[i].textContent || '').trim() === t) return h[i]; return null; }
+  function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+  function applied() {
+    var s = document.querySelectorAll('main section'); for (var i = 0; i < s.length; i++) { var t = s[i].innerText || ''; if (t.indexOf('최종 결제금액') > -1) return t.indexOf('쿠폰 할인') > -1; } return false;
+  }
+  function finalPrice() {
+    var s = document.querySelectorAll('main section'); for (var i = 0; i < s.length; i++) {
+      var t = s[i].innerText || ''; if (t.indexOf('최종 결제금액') > -1) { var m = t.split('최종 결제금액')[1].match(/([\d,]+)\s*원/); if (m) return +m[1].replace(/,/g, ''); }
+    } return 0;
+  }
+  function info() {
+    var w; try { w = JSON.parse(g('bkb_welcome') || 'null'); } catch (e) { w = null; }
+    if (!w || !w.issuedAt) return null;
+    var end = w.issuedAt + 7 * 864e5; if (Date.now() > end) return null;
+    var d = new Date(end), second = g('bkb_pack1_used') === '1';
+    return { amt: second ? 2000 : 3000, second: second, until: (d.getMonth() + 1) + '월 ' + d.getDate() + '일' };
+  }
+  function clear() {
+    var b = document.getElementById('bkbp-pre'); if (b) b.remove();
+    var h = document.querySelectorAll('[data-bkb-hid]'); for (var i = 0; i < h.length; i++) { h[i].style.display = ''; h[i].removeAttribute('data-bkb-hid'); }
+  }
+  function hide(el) { if (el && !el.hasAttribute('data-bkb-hid')) { el.style.display = 'none'; el.setAttribute('data-bkb-hid', '1'); } }
+  function run() {
+    var em = document.querySelector('input[placeholder="name@example.com"]');
+    if (!em || !member()) { clear(); return; }
+    var es = em.closest('section'), ch = heading('할인 쿠폰'), cs = ch && ch.closest('section');
+    if (!es || !cs || es.parentElement !== cs.parentElement) return;
+    var p = es.parentElement;
+    if (p.dataset.bkbOrd !== '1') {
+      p.style.display = 'flex'; p.style.flexDirection = 'column';
+      var kids = p.children; for (var i = 0; i < kids.length; i++) kids[i].style.order = String(i * 10);
+      p.dataset.bkbOrd = '1';
+    }
+    var ei = Array.prototype.indexOf.call(p.children, es); cs.style.order = String(ei * 10 - 5);
+    var I = info();
+    if (!I) { clear(); return; }
+    var ok = applied();
+    hide(document.getElementById('bkb-pack'));
+    hide(document.getElementById('bkb-hint'));
+    for (var sib = ch.nextElementSibling; sib; sib = sib.nextElementSibling) if (sib.id !== 'bkbp-pre') hide(sib);
+    if (ch.parentElement !== cs) for (var sib2 = ch.parentElement.nextElementSibling; sib2; sib2 = sib2.nextElementSibling) hide(sib2);
+    var fp = finalPrice(), after = ok ? (fp ? won(fp) : '') : (fp > I.amt ? won(fp - I.amt) : '');
+    var R = function (l, r, dim) { return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px;color:' + (dim ? '#aaa' : '#222') + '"><span style="white-space:nowrap">' + l + '</span><span style="font-size:13px;color:#888;white-space:nowrap">' + r + '</span></div>'; };
+    var html = '<div style="padding:14px 16px;background:#fff;border:1.5px dashed #f0c98a;border-radius:12px"><div style="font-size:16px;font-weight:800;color:#e0245e">🎁 복채 5,000원 쿠폰팩</div>' +
+      (I.second ? R('✓ 첫 번째 풀이 <b>3,000원</b>', '사용 완료', 1) + R('✓ 두 번째 풀이 <b>2,000원</b>', '이번 결제에 적용')
+                : R('✓ 첫 번째 풀이 <b>3,000원</b>', '이번 결제에 적용') + R('○ 두 번째 풀이 <b>2,000원</b>', '두 번째 결제 때')) +
+      '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #f0e6d6;font-size:14.5px;font-weight:800;color:#e0245e">⏰ ' + (I.second ? '' : '두 장 모두 ') + I.until + '까지만 쓸 수 있어요</div></div>' +
+      (ok ? '<div style="margin-top:12px;text-align:center;font-size:15px;font-weight:800;color:#0a7a3d;background:#e8f8ee;border-radius:12px;padding:12px 10px">✓ 쿠폰 적용 완료' + (after ? ' · 지금 ' + after + '에 결제돼요' : '') + '</div>'
+          : (after ? '<div id="bkbp-go" style="margin-top:12px;text-align:center;font-size:15px;font-weight:800;color:#191600;background:#fee500;border-radius:12px;padding:12px 10px;cursor:pointer">📧 아래에 이메일만 넣으면 지금 ' + after + '에 결제돼요</div>' : ''));
+    var b = document.getElementById('bkbp-pre');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'bkbp-pre';
+      b.setAttribute('style', 'margin:12px 0 14px;padding:14px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:16px');
+      ch.parentNode.insertBefore(b, ch.nextSibling);
+      b.addEventListener('click', function (e) { if (e.target.closest('#bkbp-go')) { var x = document.querySelector('input[placeholder="name@example.com"]'); if (x) { x.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { try { x.focus(); } catch (er) {} }, 350); } } });
+    }
+    if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; }
+  }
+  var q = 0; function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 150); }
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(sched, 1000); sched();
+})();
