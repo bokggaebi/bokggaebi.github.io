@@ -416,3 +416,27 @@
   s.textContent = '#bkb-timer{font-size:16px!important;padding:13px 14px!important}#bkb-left{font-size:15px!important}';
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* ── 로그아웃 상태에서는 "쿠폰팩이 주머니에 들어왔어요" 축하 팝업 안 띄우기 (2026-12-02) ── */
+(function () {
+  if (window.__bkbPnFix) return; window.__bkbPnFix = 1;
+  function isMember() {
+    var s = document.querySelectorAll('script');
+    for (var i = 0; i < s.length; i++) {
+      var t = s[i].textContent || '';
+      if (t.indexOf('currentMember') < 0) continue;
+      if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+      if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+    }
+    return null;
+  }
+  function run() {
+    if (isMember() !== false) return;
+    try { localStorage.removeItem('bkb_pack_new'); } catch (e) {}
+    var el = document.getElementById('bkb-packnew'); if (el) el.remove();
+  }
+  run();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  new MutationObserver(function () { if (document.getElementById('bkb-packnew')) run(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
