@@ -450,7 +450,11 @@
   var UA = navigator.userAgent || '';
   var isKakao = /KAKAOTALK/i.test(UA);
   var isIOS = /iPhone|iPad|iPod/i.test(UA);
+  var isAndroid = /Android/i.test(UA);
+  /* 인스타·페이스북·스레드·틱톡 등 앱 안 브라우저 */
+  var isInAppOther = !isKakao && /Instagram|FBAN|FBAV|FB_IAB|FB4A|Barcelona|Threads|musical_ly|TikTok|Bytedance|trill|; wv\)/i.test(UA);
   var deferred = null;
+  window.BKF_ICON = BASE + 'bkf_icon_y192.png';
 
   /* 1) 앱 설치 정보: 아이콘을 누르면 항상 첫 화면(/?app=1)으로 */
   try {
@@ -459,15 +463,15 @@
         name: '복깨비 사주', short_name: '복깨비', id: '/', start_url: ORIGIN + '/?app=1', scope: ORIGIN + '/',
         display: 'standalone', background_color: '#0b0a12', theme_color: '#0b0a12',
         icons: [
-          { src: BASE + 'bkf_icon192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: BASE + 'bkf_icon_y192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon_y512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon_ymask512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       };
       var l = document.createElement('link'); l.rel = 'manifest';
       l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mf));
       document.head.appendChild(l);
-      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = BASE + 'bkf_icon192.png'; document.head.appendChild(ai);
+      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = BASE + 'bkf_icon_y192.png'; document.head.appendChild(ai);
       var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-title'; mt.content = '복깨비'; document.head.appendChild(mt);
     }
   } catch (e) { }
@@ -520,7 +524,7 @@
   function sheet(inner) {
     addCss(); closeSheet();
     var bg = document.createElement('div'); bg.id = 'bkb-sheet-bg';
-    bg.innerHTML = '<div id="bkb-sheet"><span class="bd">매일 무료</span><img class="ic" src="' + BASE + 'bkf_icon192.png" alt="">' + inner + '<button class="later" data-x="1">나중에 할게요</button></div>';
+    bg.innerHTML = '<div id="bkb-sheet"><span class="bd">매일 무료</span><img class="ic" src="' + BASE + 'bkf_icon_y192.png" alt="">' + inner + '<button class="later" data-x="1">나중에 할게요</button></div>';
     bg.addEventListener('click', function (e) { if (e.target === bg || e.target.closest('[data-x]')) closeSheet(); });
     document.body.appendChild(bg);
     return bg;
@@ -538,19 +542,34 @@
       onFail();
     })();
   }
+  var GUIDE_OUT = '<ol><li>화면 오른쪽 위 <b>⋯</b> 버튼을 누르세요</li><li><b>외부 브라우저로 열기</b>(또는 Chrome·Safari로 열기)를 누르세요</li><li>열린 화면에서 <b>오늘의 운세</b>를 다시 눌러 주세요</li></ol>';
+  var TAP_URL = ORIGIN + '/?bkf=tap';
   function showInstall() {
-    /* 카톡: 우리 팝업 없이 바로 크롬으로 → 크롬에서 설치 화면 */
-    if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=tap'); return; }
-    /* 크롬 등: 설치 창을 바로 띄울 수 있으면 바로, 아니면 설치 화면 */
-    if (!isIOS && deferred) { var d = deferred; deferred = null; try { d.prompt(); return; } catch (e) { } }
-    installPage();
+    /* 카톡: 팝업 없이 바로 크롬으로 → 크롬에서 안내 팝업 */
+    if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(TAP_URL); return; }
+    /* 인스타·페이스북·스레드·틱톡 등 */
+    if (isInAppOther) {
+      if (isAndroid) {
+        location.href = 'intent://' + TAP_URL.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+        /* 크롬으로 안 넘어가면 같은 팝업에 '외부 브라우저로 열기' 안내 */
+        setTimeout(function () { if (document.visibilityState === 'visible') sheet(HEAD + GUIDE_OUT); }, 1500);
+      } else sheet(HEAD + GUIDE_OUT);
+      return;
+    }
+    /* 크롬·삼성인터넷·사파리: 안내 팝업 → 버튼 → 설치 창 */
+    var bg = sheet(HEAD + '<button class="go" data-go="1">' + BTN + '</button>');
+    bg.querySelector('[data-go]').onclick = function () {
+      var btn = this;
+      if (isIOS) { btn.insertAdjacentHTML('afterend', GUIDE_IOS); btn.remove(); return; }
+      doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
+    };
   }
   /* 2-1) 카톡에서 넘어온 손님: 첫 화면 대신 설치 전용 화면 */
   function closePage() { var p = document.getElementById('bkb-page'); if (p) p.remove(); document.documentElement.style.overflow = ''; }
   function installPage() {
     addCss(); closePage();
     var pg = document.createElement('div'); pg.id = 'bkb-page';
-    pg.innerHTML = '<div class="in"><div class="top"><img src="' + BASE + 'bkf_icon192.png" alt=""><div><b>복깨비</b><span>복깨비 사주 · 오늘의 운세</span></div></div>' +
+    pg.innerHTML = '<div class="in"><div class="top"><img src="' + BASE + 'bkf_icon_y192.png" alt=""><div><b>복깨비</b><span>복깨비 사주 · 오늘의 운세</span></div></div>' +
       '<span class="bd">매일 무료</span>' + HEAD.replace('<h2>', '<h2>') +
       '<div class="act"><button class="go" data-go="1">' + BTN + '</button></div><button class="later" data-x="1">나중에 할게요</button></div>';
     document.body.appendChild(pg);
@@ -623,7 +642,7 @@
       addCss();
       var ns = document.createElement('div');
       ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
-      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
+      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon_y192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
       ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
       if (tapped() && !inApp()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
       track.insertBefore(ns, track.firstChild);
@@ -635,7 +654,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao) { highlight(); return; } installPage(); }
+    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } showInstall(); }
     else openFortune(false);
   }
 
