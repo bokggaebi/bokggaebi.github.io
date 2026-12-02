@@ -592,6 +592,7 @@
       ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
       ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
       ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
+      if (tapped() && !inApp()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
       track.insertBefore(ns, track.firstChild);
     }
   }
