@@ -440,3 +440,173 @@
   new MutationObserver(function () { if (document.getElementById('bkb-packnew')) run(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+
+/* ── 복깨비 앱(홈 화면 설치) + 오늘의 운세 (2026-12-03) ── */
+(function () {
+  if (window.__bkbApp) return; window.__bkbApp = 1;
+  var BASE = 'https://bokggaebi.github.io/free/';
+  var ORIGIN = location.origin;
+  var UA = navigator.userAgent || '';
+  var isKakao = /KAKAOTALK/i.test(UA);
+  var isIOS = /iPhone|iPad|iPod/i.test(UA);
+  var deferred = null;
+
+  /* 1) 앱 설치 정보: 아이콘을 누르면 항상 첫 화면(/?app=1)으로 */
+  try {
+    if (!document.querySelector('link[rel="manifest"]')) {
+      var mf = {
+        name: '복깨비 사주', short_name: '복깨비', id: '/', start_url: ORIGIN + '/?app=1', scope: ORIGIN + '/',
+        display: 'standalone', background_color: '#0b0a12', theme_color: '#0b0a12',
+        icons: [
+          { src: BASE + 'bkf_icon192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: BASE + 'bkf_icon512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      };
+      var l = document.createElement('link'); l.rel = 'manifest';
+      l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mf));
+      document.head.appendChild(l);
+      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = BASE + 'bkf_icon192.png'; document.head.appendChild(ai);
+      var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-title'; mt.content = '복깨비'; document.head.appendChild(mt);
+    }
+  } catch (e) { }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    if (document.getElementById('bkb-sheet-bg') && !document.querySelector('#bkb-sheet .go')) showInstall();
+  });
+  window.addEventListener('appinstalled', function () { deferred = null; showDone(); });
+
+  /* 앱으로 열었는지 판단 */
+  var qs = new URLSearchParams(location.search);
+  try { if (qs.get('app') === '1') sessionStorage.setItem('bkb_app', '1'); } catch (e) { }
+  function inApp() {
+    try {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.navigator.standalone) return true;
+      return sessionStorage.getItem('bkb_app') === '1';
+    } catch (e) { return false; }
+  }
+  if (qs.get('app') === '1') { try { qs.delete('app'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } catch (e) { } }
+
+  /* 공통 스타일 */
+  var css = '#bkb-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center}' +
+    '#bkb-sheet{width:100%;max-width:480px;background:#fff7e8;border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));font-family:"Noto Sans KR",-apple-system,sans-serif;color:#2a1a08;box-sizing:border-box;word-break:keep-all}' +
+    '#bkb-sheet .bd{display:inline-block;font-size:13px;font-weight:700;background:#ffe08a;color:#6b4a00;border-radius:8px;padding:3px 9px}' +
+    '#bkb-sheet .ic{width:76px;height:76px;border-radius:18px;display:block;margin:14px 0 10px;box-shadow:0 6px 18px rgba(0,40,120,.25)}' +
+    '#bkb-sheet h2{margin:0 0 8px;font-size:23px;line-height:1.4;font-weight:900}#bkb-sheet p{margin:0;font-size:15px;line-height:1.6;color:#6b5a44}' +
+    '#bkb-sheet .go{display:block;width:100%;margin-top:18px;background:#e2522b;color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}' +
+    '#bkb-sheet .later{display:block;width:100%;margin-top:8px;background:none;border:0;color:#9a8a74;font-size:14px;padding:10px;font-family:inherit;cursor:pointer}' +
+    '#bkb-sheet ol{margin:14px 0 0;padding-left:20px;font-size:15px;line-height:1.8;color:#2a1a08}#bkb-sheet ol b{color:#e2522b}' +
+    '#bkb-fortune{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;background:#0b0a12;-webkit-overflow-scrolling:touch}' +
+    '.bkb-fcard{position:relative;display:block;aspect-ratio:9/16;width:100%;overflow:hidden;border-radius:.75rem;background:radial-gradient(circle at 50% 38%,#1d3c9a 0,#0d1640 55%,#070a1c 100%);text-decoration:none;color:#fff}' +
+    '.bkb-fcard img{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);border-radius:22%}' +
+    '.bkb-fcard .tg{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;background:#FEE500;color:#1a1300;border-radius:6px;padding:2px 7px}' +
+    '.bkb-fcard .tx{position:absolute;left:0;right:0;bottom:0;padding:10px 10px 12px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.4),transparent)}' +
+    '.bkb-fcard .tx b{display:block;font-size:14px;line-height:1.35}.bkb-fcard .tx span{display:block;margin-top:4px;font-size:11px;line-height:1.35;color:rgba(255,255,255,.8)}';
+  function addCss() { if (document.getElementById('bkb-app-css')) return; var s = document.createElement('style'); s.id = 'bkb-app-css'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
+
+  /* 2) 설치 안내 창 */
+  function closeSheet() { var b = document.getElementById('bkb-sheet-bg'); if (b) b.remove(); }
+  function sheet(inner) {
+    addCss(); closeSheet();
+    var bg = document.createElement('div'); bg.id = 'bkb-sheet-bg';
+    bg.innerHTML = '<div id="bkb-sheet"><span class="bd">매일 무료</span><img class="ic" src="' + BASE + 'bkf_icon192.png" alt="">' + inner + '<button class="later" data-x="1">나중에 할게요</button></div>';
+    bg.addEventListener('click', function (e) { if (e.target === bg || e.target.closest('[data-x]')) closeSheet(); });
+    document.body.appendChild(bg);
+    return bg;
+  }
+  var HEAD = '<h2>오늘 내 운의 흐름,<br>매일 무료로 챙겨요</h2><p>연애·재물·일·건강, 내 사주로 읽는 하루 점수.<br>복깨비 앱을 설치하면 매일 바로 열려요.</p>';
+  function showInstall() {
+    if (isKakao) {
+      var bg = sheet(HEAD + '<button class="go" data-k="1">앱 설치하고 무료 운세 보기</button>');
+      bg.querySelector('[data-k]').onclick = function () {
+        location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ORIGIN + '/?bkf=install');
+      };
+      return;
+    }
+    if (deferred) {
+      var bg2 = sheet(HEAD + '<button class="go" data-i="1">앱 설치하기</button>');
+      bg2.querySelector('[data-i]').onclick = function () {
+        var d = deferred; deferred = null;
+        d.prompt();
+        d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') showDone(); else closeSheet(); }).catch(function () { });
+      };
+      return;
+    }
+    if (isIOS) {
+      sheet(HEAD + '<ol><li>화면 아래 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>');
+      return;
+    }
+    sheet(HEAD + '<ol><li>브라우저 오른쪽 위나 아래의 <b>메뉴(⋮ 또는 ≡)</b>를 누르세요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</li><li>홈 화면의 <b>복깨비</b> 아이콘으로 열면 오늘의 운세가 보여요</li></ol>');
+  }
+  function showDone() {
+    sheet('<h2>설치 완료!</h2><p>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.<br>첫 화면의 <b>오늘의 운세</b>에서 매일 무료로 볼 수 있어요.</p>');
+  }
+
+  /* 3) 오늘의 운세 화면 (앱 안에서만) */
+  var loading = false;
+  function loadFortune(cb) {
+    if (window.BKFUI) return cb();
+    if (loading) return; loading = true;
+    var s = document.createElement('script'); s.src = BASE + 'bkf_fortune.js?v=1';
+    s.onload = function () { loading = false; cb(); }; s.onerror = function () { loading = false; };
+    document.head.appendChild(s);
+  }
+  function closeFortune() {
+    var f = document.getElementById('bkb-fortune'); if (f) f.remove();
+    document.documentElement.style.overflow = '';
+  }
+  window.BKF_CLOSE = function () {
+    if (history.state && history.state.bkf) history.back(); else closeFortune();
+  };
+  function openFortune(push) {
+    if (!inApp()) { showInstall(); return; }
+    addCss();
+    loadFortune(function () {
+      if (document.getElementById('bkb-fortune')) return;
+      var box = document.createElement('div'); box.id = 'bkb-fortune';
+      var root = document.createElement('div'); box.appendChild(root);
+      document.body.appendChild(box);
+      document.documentElement.style.overflow = 'hidden';
+      if (push) { try { history.pushState({ bkf: 1 }, '', location.pathname + location.search); } catch (e) { } }
+      window.BKFUI.mount(root);
+    });
+  }
+  window.addEventListener('popstate', function () { if (document.getElementById('bkb-fortune')) closeFortune(); });
+  window.bkbOpenFortune = function () { openFortune(true); };
+
+  /* 4) 첫 화면 무료 메뉴 맨 앞에 '오늘의 운세' 카드 */
+  function addCard() {
+    if (location.pathname !== '/') return;
+    var ps = document.querySelectorAll('a p');
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i].textContent.trim() !== '무료') continue;
+      var a = ps[i].closest('a'), slide = a && a.parentElement, track = slide && slide.parentElement;
+      if (!track || track.querySelector('[data-bkb-fcard]')) continue;
+      addCss();
+      var ns = document.createElement('div');
+      ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
+      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
+      ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
+      track.insertBefore(ns, track.firstChild);
+    }
+  }
+
+  /* 5) 주소로 들어온 경우 (/?bkf=1 운세, /?bkf=install 설치 안내) */
+  function fromUrl() {
+    var v = new URLSearchParams(location.search).get('bkf');
+    if (!v) return;
+    try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
+    if (v === 'install') { if (inApp()) return; setTimeout(showInstall, 900); }
+    else openFortune(false);
+  }
+
+  function start() {
+    addCard(); fromUrl();
+    var t = null;
+    new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; addCard(); }, 300); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
