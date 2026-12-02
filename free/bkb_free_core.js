@@ -367,3 +367,44 @@
   new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(sched, 1000); sched();
 })();
+
+/* ── 카카오 가입 후 결제 화면 자동 복귀 (2026-12-02) ──
+   가입 버튼(/auth/kakao/start?next=…)을 누를 때 돌아갈 주소를 기억해 두었다가,
+   로그인 직후 사이트 첫 화면(/)에 떨어지면 그 주소로 되돌려 보냄. 5분 안에만 동작. */
+(function () {
+  if (window.__bkbRet) return; window.__bkbRet = 1;
+  var KEY = 'bkb_ret', MAX = 5 * 60 * 1000;
+  function get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function del() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function safe(u) { return typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/' && u.charAt(1) !== '\\'; }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="/auth/kakao/start"]') : null;
+    if (!a) return;
+    try {
+      var u = new URL(a.getAttribute('href'), location.origin);
+      var nx = u.searchParams.get('next');
+      if (safe(nx) && nx.split('?')[0] !== '/') localStorage.setItem(KEY, JSON.stringify({ u: nx, t: Date.now() }));
+    } catch (e) {}
+  }, true);
+  function isMember() {
+    var s = document.querySelectorAll('script');
+    for (var i = 0; i < s.length; i++) {
+      var t = s[i].textContent || '';
+      if (t.indexOf('currentMember') < 0) continue;
+      if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+      if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+    }
+    return null;
+  }
+  var tries = 0;
+  function check() {
+    var r = get(); if (!r) return;
+    if (!r.u || !safe(r.u) || Date.now() - r.t > MAX) { del(); return; }
+    var m = isMember();
+    if (m === null && tries++ < 5) { setTimeout(check, 500); return; }
+    if (m !== true) return;                       // 아직 로그인 전이면 그대로 둠
+    del();
+    if (location.pathname === '/' && location.pathname + location.search !== r.u) location.replace(r.u);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check); else check();
+})();
