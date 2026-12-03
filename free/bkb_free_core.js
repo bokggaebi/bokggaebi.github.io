@@ -677,3 +677,61 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* ── 결제 화면 할인 띠: 접은 폴드폰 등 좁은 화면에서 페이지가 옆으로 밀리지 않게 (2026-12-03) ──
+   어제 키운 글자(16px)가 한 줄을 고집해 페이지를 417px로 밀어냄 → 폭에 맞춰 조금 줄고, 좁으면 두 줄 */
+(function () {
+  if (document.getElementById('bkb-timer-fit')) return;
+  var s = document.createElement('style'); s.id = 'bkb-timer-fit';
+  s.textContent = '#bkb-timer#bkb-timer{font-size:clamp(13px,4.2vw,16px)!important;flex-wrap:wrap;gap:4px 8px}' +
+    '#bkb-timer#bkb-timer>span:first-child{min-width:0}#bkb-left#bkb-left{font-size:clamp(12px,3.9vw,15px)!important;white-space:nowrap}';
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* ── 나갈 때 잡는 팝업: 쿠폰 적용 전·후 상관없이 같은 금액·같은 마감 안내 (2026-12-03) ──
+   쿠폰팩 있는 회원 = "할인 받은 (상품 할인 + 쿠폰)원" + "⏰ ○월 ○일이 지나면 쿠폰팩 5,000원이 모두 사라져요" */
+(function () {
+  if (window.__bkbExitFix) return; window.__bkbExitFix = 1;
+  function isMember() {
+    var s = document.querySelectorAll('script');
+    for (var i = 0; i < s.length; i++) {
+      var t = s[i].textContent || '';
+      if (t.indexOf('currentMember') < 0) continue;
+      if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+      if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+    }
+    return null;
+  }
+  function pack() {
+    try {
+      var w = JSON.parse(localStorage.getItem('bkb_welcome') || 'null'); if (!w || !w.issuedAt) return null;
+      var d = new Date(w.issuedAt + 7 * 864e5); d.setHours(23, 59, 59, 0); if (d.getTime() < Date.now()) return null;
+      return { dl: d, second: localStorage.getItem('bkb_pack1_used') === '1' };
+    } catch (e) { return null; }
+  }
+  function leaves() { var m = document.querySelector('main'); return m ? m.querySelectorAll('*') : []; }
+  function discounts() {
+    var a = leaves(), n = 0;
+    for (var i = 0; i < a.length; i++) { if (a[i].children.length) continue; var t = (a[i].textContent || '').replace(/\s/g, ''); if (/^-[\d,]+원$/.test(t)) n += parseInt(t.replace(/[^\d]/g, ''), 10); }
+    return n;
+  }
+  function applied() { var a = leaves(); for (var i = 0; i < a.length; i++) if (!a[i].children.length && (a[i].textContent || '').indexOf('복채 쿠폰팩 · ') > -1) return true; return false; }
+  function fix(e) {
+    if (e.getAttribute('data-bkb-fixed')) return;
+    var p = pack(); if (!p || isMember() === false) return;
+    var amt = p.second ? 2000 : 3000;
+    var total = discounts() + (applied() ? 0 : amt);
+    var sp = e.querySelector('span[style*="ff3d7f"]'); if (sp && total > 0) sp.textContent = total.toLocaleString() + '원';
+    var box = '<div style="margin-top:12px;background:#fff4f8;border-radius:10px;padding:10px 8px;font-size:12.5px;font-weight:700;color:#d6336c;line-height:1.5">⏰ ' +
+      (p.dl.getMonth() + 1) + '월 ' + p.dl.getDate() + '일이 지나면<br>쿠폰팩 5,000원이 모두 사라져요</div>';
+    var stay = e.querySelector('#bkb-stay');
+    if (stay) {
+      var prev = stay.previousElementSibling;
+      if (prev && /지나면|할인된 가격 그대로/.test(prev.textContent || '')) prev.outerHTML = box;
+      else stay.insertAdjacentHTML('beforebegin', box);
+    }
+    e.setAttribute('data-bkb-fixed', '1');
+  }
+  new MutationObserver(function () { var e = document.getElementById('bkb-exit'); if (e) fix(e); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
