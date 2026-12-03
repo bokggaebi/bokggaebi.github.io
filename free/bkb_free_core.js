@@ -234,6 +234,15 @@
       var on = cur && href.indexOf(cur) > -1 ? ' bkb-on' : '';
       h += '<a class="bkb-it' + on + '" href="' + href + '"><span class="bkb-t">' + ICON[k].replace(/bkbg_IDX/g, 'bkbg' + (++n)) + (k === '무료' ? '<em>N</em>' : '') + '</span><b>' + k + '</b></a>'; }
     return h; }
+  /* 2026-12-04: 상단 가입 띠(GTM)는 처음 한 번만 회원 여부를 봐서, 회원 정보가 늦게 읽히면 '받기'로 굳음 → 회원 여부와 안 맞는 띠는 지워서 GTM이 다시 만들게 함 (작은 '쿠폰 받기' 버튼도 띠를 따라감) */
+  var bkbMem = '';
+  function memName() { if (bkbMem) return bkbMem; var ss = document.querySelectorAll('script');
+    for (var i = 0; i < ss.length; i++) { var f = ss[i].textContent || ''; if (f.indexOf('currentMember') < 0) continue;
+      var g = f.match(/currentMember\\?":\{\\?"name\\?":\\?"([^"\\]+)/); if (g) { bkbMem = g[1]; return bkbMem; } }
+    return ''; }
+  function fixBand() { try { var b = document.getElementById('bkb-chcard'); if (!b) return;
+    var isJoin = b.tagName === 'A', mem = !!memName();
+    if ((isJoin && mem) || (!isJoin && !mem)) b.remove(); } catch (e) { } }
   function put() {
     if (location.pathname !== '/') { document.documentElement.classList.remove('bkb-icon'); return; }
     var st = document.querySelector('div.sticky.top-0'); if (!st || !st.querySelector('nav a')) return;
@@ -241,6 +250,7 @@
     var m = links(), key = location.search;
     var g = document.getElementById('bkb-ic');
     if (!g || g.getAttribute('data-k') !== key) { if (g) g.remove(); g = document.createElement('div'); g.id = 'bkb-ic'; g.setAttribute('data-k', key); g.innerHTML = items(m); }
+    fixBand();
     var cc = document.getElementById('bkb-chcard'), after = cc || st;
     if (after.nextElementSibling !== g) after.parentNode.insertBefore(g, after.nextSibling);
     var r = document.getElementById('bkb-icr');
