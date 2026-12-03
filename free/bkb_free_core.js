@@ -844,7 +844,8 @@
 /* ── 결제 화면 '나가기' 갇힘 방지 (2026-12-04) ──
    결제 화면이 새로 열린 경우(카카오 가입·채널 확인 후 돌아옴, 새로고침)에 뒤로 가기·'나갈래요'를 눌러도
    결제 화면이 다시 열려 갇히던 문제. 원인: 뒤로 가기 팝업용 가짜 방문 기록(bkbGuard)을 끼워 넣으면 사이트가 결제 화면을 다시 불러옴.
-   → 가짜 기록은 넣지 않고, '나갈래요'와 뒤로 가기는 이전 단계(상세 안내)로 확실히 보냄. ‹ 버튼·PC 팝업은 그대로. */
+   → 새로 열린 결제 화면에서만: 가짜 기록은 넣지 않고, '나갈래요'와 뒤로 가기는 이전 단계(상세 안내)로 확실히 보냄.
+   사이트 안에서 단계를 따라온 평소 흐름은 예전 그대로(뒤로 가기 팝업 한 번). (2026-12-04 사용자 지적으로 범위 좁힘) */
 (function () {
   if (window.__bkbLeaveFix) return; window.__bkbLeaveFix = 1;
   var OUT = /[?&]step=step_outro/;
@@ -857,7 +858,7 @@
   } catch (e) { }
   try {
     var op = history.pushState;
-    history.pushState = function (s) { if (s && s.bkbGuard) return; return op.apply(history, arguments); };
+    history.pushState = function (s) { if (direct && s && s.bkbGuard) return; return op.apply(history, arguments); }; /* 새로 열린 결제 화면에서만 막음 — 평소 흐름은 예전 그대로 */
   } catch (e) { }
   window.addEventListener('popstate', function () {
     if (direct && OUT.test(location.search)) {
@@ -867,9 +868,9 @@
   });
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#bkb-leave') : null;
-    if (!b) return;
+    if (!b || !direct || !OUT.test(location.search)) return; /* 평소 흐름은 예전 '나갈래요' 그대로 */
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     var x = document.getElementById('bkb-exit'); if (x) x.remove();
-    if (direct && OUT.test(location.search)) location.href = overlay(); else history.back();
+    location.href = overlay();
   }, true);
 })();
