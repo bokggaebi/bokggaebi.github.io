@@ -338,7 +338,7 @@
       var kids = p.children; for (var i = 0; i < kids.length; i++) kids[i].style.order = String(i * 10);
       p.dataset.bkbOrd = '1';
     }
-    var ei = Array.prototype.indexOf.call(p.children, es); cs.style.order = String(ei * 10 - 5);
+    var eo = parseInt(es.style.order || '0', 10) || 0; cs.style.order = String(eo - 5); var tmb = document.getElementById('bkb-timer'); if (tmb && tmb.parentElement === p) tmb.style.order = '-100'; /* 2026-12-03: 할인 띠가 늦게 끼어들어도 순서 유지 */
     var I = info();
     if (!I) { clear(); return; }
     var ok = applied();
