@@ -735,3 +735,13 @@
   new MutationObserver(function () { var e = document.getElementById('bkb-exit'); if (e) fix(e); })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* 카카오 이메일 → 결제 화면 이메일 기억 칸(bkb_email)으로 옮기기 — 채널 확인 서버가 10분짜리 쿠키(bkb_em)로 넘겨 줌, 읽으면 바로 지움 */
+(function(){
+  try{
+    var m=document.cookie.match(/(?:^|;\s*)bkb_em=([^;]+)/); if(!m) return;
+    var v=''; try{v=decodeURIComponent(m[1]).trim()}catch(e){}
+    document.cookie='bkb_em=; Domain=bokggaebi.com; Path=/; Max-Age=0; Secure; SameSite=Lax';
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !localStorage.getItem('bkb_email')) localStorage.setItem('bkb_email',v);
+  }catch(e){}
+})();
