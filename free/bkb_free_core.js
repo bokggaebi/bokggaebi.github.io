@@ -874,3 +874,12 @@
     location.href = overlay();
   }, true);
 })();
+
+/* ── 첫 화면 회원 추천 칸 "○○대 남성에게 추천하는 사주예요" 글자 키우고 주황 바탕으로 (2026-12-04 사용자 요청: 너무 작고 안 띈다) ──
+   GTM이 만드는 분홍 칸(글자 12px)을 GTM은 건드리지 않고 덮어씀: 16px 굵게, 주황 바탕 + 흰 글자 */
+(function () {
+  if (document.getElementById('bkb-recchip')) return;
+  var s = document.createElement('style'); s.id = 'bkb-recchip';
+  s.textContent = 'div[style*="rgba(255,0,136,.08)"][style*="font-size:12px"]{font-size:16px!important;font-weight:700!important;padding:7px 12px!important;border-radius:8px!important;background:#ff7a1a!important;color:#fff!important}';
+  (document.head || document.documentElement).appendChild(s);
+})();
