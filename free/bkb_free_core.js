@@ -459,10 +459,11 @@
   var ORIGIN = location.origin;
   var UA = navigator.userAgent || '';
   var isKakao = /KAKAOTALK/i.test(UA);
-  var isIOS = /iPhone|iPad|iPod/i.test(UA);
+  var isIOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/i.test(UA) && navigator.maxTouchPoints > 1); /* 2026-12-04: 아이패드(데스크톱 모드)도 */
   var isAndroid = /Android/i.test(UA);
   /* 인스타·페이스북·스레드·틱톡 등 앱 안 브라우저 */
-  var isInAppOther = !isKakao && /Instagram|FBAN|FBAV|FB_IAB|FB4A|Barcelona|Threads|musical_ly|TikTok|Bytedance|trill|; wv\)/i.test(UA);
+  /* 2026-12-04: 네이버·밴드·다음·라인 앱 추가 + 아이폰에서 'Safari' 표시가 없는 화면(앱 안 화면)도 앱 안으로 봄 */
+  var isInAppOther = !isKakao && (/Instagram|FBAN|FBAV|FB_IAB|FB4A|Barcelona|Threads|musical_ly|TikTok|Bytedance|trill|NAVER|BAND\/|DaumApps|DaumDevice|Line\/|; wv\)/i.test(UA) || (isIOS && !/Safari\//i.test(UA) && !window.navigator.standalone));
   var deferred = null;
   window.BKF_ICON = BASE + 'bkf_icon_b192.png';
 
@@ -481,7 +482,9 @@
       var l = document.createElement('link'); l.rel = 'manifest';
       l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mf));
       document.head.appendChild(l);
-      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = BASE + 'bkf_icon_b192.png'; document.head.appendChild(ai);
+      var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.setAttribute('sizes', '180x180'); ai.href = BASE + 'bkf_icon_b180.png'; document.head.appendChild(ai);
+      /* 2026-12-04: 아이폰에서 홈 화면 아이콘이 사파리 탭이 아니라 '앱 창'으로 열리게 */
+      [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-status-bar-style', 'black']].forEach(function (m) { var e = document.createElement('meta'); e.name = m[0]; e.content = m[1]; document.head.appendChild(e); });
       var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-title'; mt.content = '복깨비'; document.head.appendChild(mt);
     }
   } catch (e) { }
@@ -582,18 +585,19 @@
     if (isKakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(TAP_URL); return; }
     /* 인스타·페이스북·스레드·틱톡 등 */
     if (isInAppOther) {
-      if (isAndroid) {
-        location.href = 'intent://' + TAP_URL.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
-        /* 크롬으로 안 넘어가면 같은 팝업에 '외부 브라우저로 열기' 안내 */
-        setTimeout(function () { if (document.visibilityState === 'visible') sheet(HEAD + GUIDE_OUT); }, 1500);
-      } else sheet(HEAD + GUIDE_OUT);
+      /* 2026-12-04: 바깥 브라우저(안드로이드=크롬, 아이폰=사파리)로 바로 넘기기 → 안 넘어가면 글 안내 대신 메뉴 옆 노란 말풍선 하나 */
+      try {
+        if (isAndroid) location.href = 'intent://' + TAP_URL.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+        else location.href = 'x-safari-' + TAP_URL;
+      } catch (e) { }
+      setTimeout(function () { if (document.visibilityState === 'visible') menuTip(); }, 1500);
       return;
     }
     /* 크롬·삼성인터넷·사파리: 안내 팝업 → 버튼 → 설치 창 */
     var bg = sheet(HEAD + '<button class="go" data-go="1">' + BTN + '</button>');
     bg.querySelector('[data-go]').onclick = function () {
       var btn = this;
-      if (isIOS) { btn.insertAdjacentHTML('afterend', GUIDE_IOS); btn.remove(); return; }
+      if (isIOS) { closeSheet(); shareTip(); return; } /* 2026-12-04: 글 안내 3줄 대신 공유 버튼 옆 노란 말풍선 */
       doPrompt(function () { closeSheet(); showFortuneNow(); }); /* 2026-12-03: 설치 창을 못 띄우면(이미 설치됨 등) 글 안내 대신 바로 운세 */
     };
   }
@@ -610,7 +614,7 @@
     pg.querySelector('[data-x]').onclick = closePage;
     var act = pg.querySelector('.act');
     pg.querySelector('[data-go]').onclick = function () {
-      if (isIOS) { act.innerHTML = GUIDE_IOS; return; }
+      if (isIOS) { closePage(); shareTip(); return; }
       var tries = 0;
       (function go() {
         if (deferred) {
@@ -627,6 +631,30 @@
         act.innerHTML = GUIDE_AND;
       })();
     };
+  }
+  /* 2026-12-04: 노란 말풍선 (글 따라 하기 안내 대신) — 아이폰 공유 버튼 / 앱 안 화면 메뉴를 가리킴 */
+  var tipCss = '#bkb-tip-bg{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.45)}' +
+    '#bkb-tip{position:fixed;z-index:2147483300;background:#FEE500;color:#191600;font:800 16px/1.4 "Noto Sans KR",-apple-system,sans-serif;border-radius:14px;padding:11px 15px;box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;word-break:keep-all}' +
+    '#bkb-tip b{font-weight:900}#bkb-tip:after{content:"";position:absolute;border:9px solid transparent}' +
+    '#bkb-tip.down{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%)}#bkb-tip.down:after{left:50%;bottom:-17px;transform:translateX(-50%);border-top-color:#FEE500}' +
+    '#bkb-tip.up{right:10px;top:calc(10px + env(safe-area-inset-top))}#bkb-tip.up:after{right:16px;top:-17px;border-bottom-color:#FEE500}' +
+    '@keyframes bkbTip{0%,100%{margin-top:0;margin-bottom:0}50%{margin-top:4px;margin-bottom:4px}}#bkb-tip{animation:bkbTip 1.2s ease-in-out infinite}';
+  function tip(html, pos) {
+    if (!document.getElementById('bkb-tip-css')) { var s = document.createElement('style'); s.id = 'bkb-tip-css'; s.textContent = tipCss; (document.head || document.documentElement).appendChild(s); }
+    var ob = document.getElementById('bkb-tip-bg'); if (ob) ob.remove(); var ot = document.getElementById('bkb-tip'); if (ot) ot.remove();
+    var bg = document.createElement('div'); bg.id = 'bkb-tip-bg';
+    var t = document.createElement('div'); t.id = 'bkb-tip'; t.className = pos; t.innerHTML = html;
+    function off() { bg.remove(); t.remove(); }
+    bg.onclick = off; t.onclick = off;
+    document.body.appendChild(bg); document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) off(); }, 25000);
+  }
+  function shareTip() {
+    var top = /CriOS|EdgiOS|FxiOS|iPad|Macintosh/i.test(UA); /* 아이폰 크롬 등·아이패드는 공유 버튼이 위쪽 */
+    tip('여기 <b>⬆</b> 누르고 → <b>홈 화면에 추가</b>', top ? 'up' : 'down');
+  }
+  function menuTip() {
+    tip((isIOS ? '<b>⋯</b> 누르고 → <b>Safari로 열기</b>' : '<b>⋮</b> 누르고 → <b>다른 브라우저로 열기</b>'), 'up');
   }
   function showDone() {
     sheet('<h2>설치 완료!</h2><p>홈 화면에 생긴 <b>복깨비</b> 아이콘을 눌러 열어 주세요.<br>첫 화면의 <b>오늘의 운세</b>에서 매일 무료로 볼 수 있어요.</p>');
