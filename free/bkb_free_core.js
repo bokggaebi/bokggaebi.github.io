@@ -7,9 +7,9 @@
   var NEW = 'https://free.bokggaebi.com';
   var MAP = {
     'cmwzrrm9n000207jjljpi18x7': '/p/bangjeon',   // 방전사주 (완성)
-    'cmwzrv84l000708l2v9gzmqaq': '/p/ddi', 'cmwzrses8000607jjm8zqmxpl': '/', 'cmwzrsmmx000207jvbg5jsqkr': '/',
-    'cmwzrsugd000707jvara54fc1': '/', 'cmwzrtl5g000b07jjub2bgnyt': '/', 'cmwzrtszs000g07jjw92t6k33': '/',
-    'cmwzru0uh000308l2h6fv6aiw': '/', 'cmwzru8oc000l07jjvypfhxx7': '/', 'cmwzrugif000c07jv4gu7d9as': '/'
+    'cmwzrv84l000708l2v9gzmqaq': '/p/ddi', 'cmwzrses8000607jjm8zqmxpl': '/p/sonhae', 'cmwzrsmmx000207jvbg5jsqkr': '/p/jaeneung',
+    'cmwzrsugd000707jvara54fc1': '/p/jeonsaeng', 'cmwzrtl5g000b07jjub2bgnyt': '/p/cheotinsang', 'cmwzrtszs000g07jjw92t6k33': '/p/gajok',
+    'cmwzru0uh000308l2h6fv6aiw': '/p/oeroum', 'cmwzru8oc000l07jjvypfhxx7': '/p/haengun', 'cmwzrugif000c07jv4gu7d9as': '/p/jajon'
   };
   function target(path, search) {
     if (/[?&]bkbfree=today/.test(search || '')) return NEW + '/today';
