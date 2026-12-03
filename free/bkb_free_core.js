@@ -475,10 +475,12 @@
       var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-title'; mt.content = '복깨비'; document.head.appendChild(mt);
     }
   } catch (e) { }
+  /* 2026-12-03: 크롬이 보내는 '설치 가능' 신호 = 이 폰에 앱이 없음. 앱이 깔려 있으면 신호가 안 옴 */
+  var installable = false;
   window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e;
+    e.preventDefault(); deferred = e; installable = true;
   });
-  window.addEventListener('appinstalled', function () { deferred = null; setInstalled(); });
+  window.addEventListener('appinstalled', function () { deferred = null; installable = false; setInstalled(); });
 
   /* 앱으로 열었는지 판단 */
   var qs = new URLSearchParams(location.search);
@@ -493,11 +495,11 @@
     } catch (e) { return false; }
   }
   /* 2026-12-03: 이 기기에서 앱 설치를 마쳤는지 (크롬이 '설치됨'을 알려 줄 때 기록) */
-  function installed() { try { return localStorage.getItem('bkb_installed') === '1'; } catch (e) { return false; } }
-  function canSee() { return inApp() || installed(); }
+  try { localStorage.removeItem('bkb_installed'); } catch (e) { } /* 예전 방식 기록 지우기 (앱을 지워도 남아서 잘못 판단했음) */
+  function canSee() { return inApp(); }
   function unPulse() { var c = document.querySelector('[data-bkb-fcard] .bkb-fcard'); if (c) { c.classList.remove('bkb-pulse'); var tg = c.querySelector('.tg'); if (tg) tg.textContent = '매일 무료'; } }
-  function setInstalled() { try { localStorage.setItem('bkb_installed', '1'); sessionStorage.removeItem('bkb_tapped'); } catch (e) { } unPulse(); var b = document.getElementById('bkb-sheet-bg'); if (b) b.remove(); }
-  if (inApp()) { try { localStorage.setItem('bkb_installed', '1'); sessionStorage.removeItem('bkb_tapped'); } catch (e) { } }
+  function setInstalled() { try { sessionStorage.removeItem('bkb_tapped'); } catch (e) { } unPulse(); var b = document.getElementById('bkb-sheet-bg'); if (b) b.remove(); }
+  if (inApp()) { try { sessionStorage.removeItem('bkb_tapped'); } catch (e) { } }
   if (qs.get('app') === '1') { try { qs.delete('app'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } catch (e) { } }
 
   /* 공통 스타일 */
@@ -558,7 +560,7 @@
   function doPrompt(onFail) {
     var tries = 0;
     (function go() {
-      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); if (d.userChoice) d.userChoice.then(function (r) { if (r && r.outcome === 'accepted') setInstalled(); }); } catch (e) { onFail(); } return; }
+      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); if (d.userChoice) d.userChoice.then(function (r) { if (r && r.outcome === 'accepted') { installable = false; setInstalled(); } }); } catch (e) { onFail(); } return; }
       if (tries++ < 8) { setTimeout(go, 250); return; }
       onFail();
     })();
@@ -636,12 +638,20 @@
   window.BKF_CLOSE = function () {
     if (history.state && history.state.bkf) history.back(); else closeFortune();
   };
-  function openFortune(push) {
-    if (!canSee()) { showInstall(); return; }
-    showFortuneNow(push);
+  function openFortune(push, waitN) {
+    if (canSee()) { showFortuneNow(push); return; }
+    /* 카톡·인스타 등 앱 안 브라우저, 아이폰: 크롬 신호를 받을 수 없으니 기존대로 */
+    if (isKakao || isInAppOther || isIOS) { showInstall(); return; }
+    /* 크롬·삼성 인터넷·PC: '설치 가능' 신호가 있으면 설치 팝업, 없으면(이미 설치됨) 바로 운세 — 신호가 늦게 올 수 있어 최대 1.5초 기다림 */
+    var n = 0;
+    (function wait() {
+      if (installable) { showInstall(); return; }
+      if (n++ < (waitN || 6)) { setTimeout(wait, 250); return; }
+      showFortuneNow(push);
+    })();
   }
   function showFortuneNow(push) {
-    addCss();
+    addCss(); unPulse(); try { sessionStorage.removeItem('bkb_tapped'); } catch (e) { }
     loadFortune(function () {
       if (document.getElementById('bkb-fortune')) return;
       var box = document.createElement('div'); box.id = 'bkb-fortune';
@@ -678,7 +688,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (canSee()) { openFortune(false); return; } try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } showInstall(); }
+    if (v === 'install' || v === 'tap') { if (canSee()) { openFortune(false); return; } try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } openFortune(false, 16); } /* 카톡에서 넘어온 직후엔 크롬 신호가 늦을 수 있어 최대 4초 기다림 */
     else openFortune(false);
   }
 
