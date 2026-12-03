@@ -339,7 +339,7 @@
   function hide(el) { if (el && !el.hasAttribute('data-bkb-hid')) { el.style.display = 'none'; el.setAttribute('data-bkb-hid', '1'); } }
   function run() {
     var em = document.querySelector('input[placeholder="name@example.com"]');
-    if (!em || !member()) { clear(); return; }
+    if (!em) { clear(); return; } var isMem = member(); /* 2026-12-04: 비회원도 쿠폰 칸을 이메일 위로 */
     var es = em.closest('section'), ch = heading('할인 쿠폰'), cs = ch && ch.closest('section');
     if (!es || !cs || es.parentElement !== cs.parentElement) return;
     var p = es.parentElement;
@@ -349,6 +349,7 @@
       p.dataset.bkbOrd = '1';
     }
     var eo = parseInt(es.style.order || '0', 10) || 0; cs.style.order = String(eo - 5); var tmb = document.getElementById('bkb-timer'); if (tmb && tmb.parentElement === p) tmb.style.order = '-100'; /* 2026-12-03: 할인 띠가 늦게 끼어들어도 순서 유지 */
+    if (!isMem) { var gb = document.getElementById('bkbg-ban'); if (gb && gb.parentElement !== cs) cs.insertBefore(gb, cs.firstChild); clear(); return; }
     var I = info();
     if (!I) { clear(); return; }
     var ok = applied();
