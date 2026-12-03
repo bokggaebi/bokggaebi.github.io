@@ -884,3 +884,47 @@
   s.textContent = 'div[style*="rgba(255,0,136,.08)"][style*="font-size:12px"]{font-size:16px!important;font-weight:700!important;padding:7px 12px!important;border-radius:8px!important;background:#ff7a1a!important;color:#fff!important}';
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* ── 첫 화면 카드 가격 자동 맞춤 (2026-12-04) ──
+ * 화면 꾸미기에서 카드 제목·부제에 손으로 쓴 "58% 할인 ○○원 / 정가 ○○원"을
+ * 판매상품관리의 실제 가격(페이지에 함께 오는 상품 정보)으로 맞춰 보여 줌. 타이탄 설정은 건드리지 않음. */
+(function () {
+  if (window.__bkbCardPrice) return; window.__bkbCardPrice = 1;
+  var PR = null;
+  function load() {
+    if (PR && Object.keys(PR).length) return PR;
+    PR = {};
+    try {
+      var ss = document.scripts, s = '';
+      for (var i = 0; i < ss.length; i++) { var t = ss[i].textContent || ''; if (t.indexOf('discountedPrice') > -1) s += t; }
+      s = s.replace(/\\\\"/g, '"').replace(/\\"/g, '"');
+      var re = /"id":"(c[a-z0-9]{24})"[^{}]*?"originalPrice":(\d+),"discountedPrice":(\d+)/g, m;
+      while ((m = re.exec(s))) PR[m[1]] = [+m[2], +m[3]];
+    } catch (e) {}
+    return PR;
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+  function strike(s) { var o = ''; for (var i = 0; i < s.length; i++) o += s.charAt(i) + '̶'; return o; }
+  function fix() {
+    if (location.pathname !== '/') return;
+    var P = load(), as = document.querySelectorAll('a[href*="/f/"]');
+    for (var i = 0; i < as.length; i++) {
+      var a = as[i]; if ((a.className || '').indexOf('aspect-[9/16]') < 0) continue;
+      var id = (/\/f\/([a-z0-9]+)/.exec(a.getAttribute('href') || '') || [])[1], p = P[id];
+      if (!p || !p[0] || !p[1] || p[1] >= p[0]) continue;
+      var pct = Math.round((1 - p[1] / p[0]) * 100), ps = a.querySelectorAll('p');
+      for (var j = 0; j < ps.length; j++) {
+        var el = ps[j], t = el.textContent, v = null;
+        if (el.children.length) continue;
+        if (/^\d+% 할인 [\d,]+원$/.test(t)) v = pct + '% 할인 ' + fmt(p[1]);
+        else if (/^정가 /.test(t) && /\d/.test(t)) v = '정가 ' + strike(fmt(p[0]));
+        if (v && t !== v) el.textContent = v;
+      }
+    }
+  }
+  var tm = null;
+  function later() { if (tm) return; tm = setTimeout(function () { tm = null; fix(); }, 150); }
+  fix();
+  try { new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  var n = 0, iv = setInterval(function () { fix(); if (++n > 20) clearInterval(iv); }, 1000);
+})();
