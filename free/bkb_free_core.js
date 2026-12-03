@@ -478,7 +478,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
   });
-  window.addEventListener('appinstalled', function () { deferred = null; });
+  window.addEventListener('appinstalled', function () { deferred = null; setInstalled(); });
 
   /* 앱으로 열었는지 판단 */
   var qs = new URLSearchParams(location.search);
@@ -486,10 +486,18 @@
   function inApp() {
     try {
       if (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
       if (window.navigator.standalone) return true;
+      if ((document.referrer || '').indexOf('android-app://') === 0) return true;
       return sessionStorage.getItem('bkb_app') === '1';
     } catch (e) { return false; }
   }
+  /* 2026-12-03: 이 기기에서 앱 설치를 마쳤는지 (크롬이 '설치됨'을 알려 줄 때 기록) */
+  function installed() { try { return localStorage.getItem('bkb_installed') === '1'; } catch (e) { return false; } }
+  function canSee() { return inApp() || installed(); }
+  function unPulse() { var c = document.querySelector('[data-bkb-fcard] .bkb-fcard'); if (c) { c.classList.remove('bkb-pulse'); var tg = c.querySelector('.tg'); if (tg) tg.textContent = '매일 무료'; } }
+  function setInstalled() { try { localStorage.setItem('bkb_installed', '1'); sessionStorage.removeItem('bkb_tapped'); } catch (e) { } unPulse(); var b = document.getElementById('bkb-sheet-bg'); if (b) b.remove(); }
+  if (inApp()) { try { localStorage.setItem('bkb_installed', '1'); sessionStorage.removeItem('bkb_tapped'); } catch (e) { } }
   if (qs.get('app') === '1') { try { qs.delete('app'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } catch (e) { } }
 
   /* 공통 스타일 */
@@ -527,7 +535,20 @@
     bg.innerHTML = '<div id="bkb-sheet"><span class="bd">매일 무료</span><img class="ic" src="' + BASE + 'bkf_icon_b192.png" alt="">' + inner + '<button class="later" data-x="1">나중에 할게요</button></div>';
     bg.addEventListener('click', function (e) { if (e.target === bg || e.target.closest('[data-x]')) closeSheet(); });
     document.body.appendChild(bg);
+    quietPop();
     return bg;
+  }
+  /* 2026-12-03: 설치 팝업이 뜨면 첫 화면 이벤트 팝업(58% 할인)이 뒤에 겹치지 않게 — 이벤트 팝업 자체의 '닫기'를 대신 눌러 줌(이번 방문만, 다음 방문엔 다시 뜸) */
+  function quietPop() {
+    var n = 0;
+    (function go() {
+      var p = document.getElementById('bkb-pop');
+      if (p) {
+        var c = [].slice.call(p.querySelectorAll('button,a,[data-x],span,div')).filter(function (x) { return (x.textContent || '').trim() === '닫기' && !x.children.length; })[0];
+        if (c) { c.click(); return; }
+      }
+      if (n++ < 20) setTimeout(go, 400);
+    })();
   }
   var HEAD = '<h2>오늘 내 운의 흐름,<br>매일 무료로 챙겨요</h2><p>연애·재물·일·건강, 내 사주로 읽는 하루 점수.<br>복깨비 앱을 설치하면 매일 바로 열려요.</p>';
   var BTN = '앱 설치하고 무료 운세 보기';
@@ -537,7 +558,7 @@
   function doPrompt(onFail) {
     var tries = 0;
     (function go() {
-      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); } catch (e) { onFail(); } return; }
+      if (deferred) { var d = deferred; deferred = null; try { d.prompt(); closeSheet(); if (d.userChoice) d.userChoice.then(function (r) { if (r && r.outcome === 'accepted') setInstalled(); }); } catch (e) { onFail(); } return; }
       if (tries++ < 8) { setTimeout(go, 250); return; }
       onFail();
     })();
@@ -561,7 +582,7 @@
     bg.querySelector('[data-go]').onclick = function () {
       var btn = this;
       if (isIOS) { btn.insertAdjacentHTML('afterend', GUIDE_IOS); btn.remove(); return; }
-      doPrompt(function () { btn.insertAdjacentHTML('afterend', GUIDE_AND); btn.remove(); });
+      doPrompt(function () { closeSheet(); showFortuneNow(); }); /* 2026-12-03: 설치 창을 못 띄우면(이미 설치됨 등) 글 안내 대신 바로 운세 */
     };
   }
   /* 2-1) 카톡에서 넘어온 손님: 첫 화면 대신 설치 전용 화면 */
@@ -616,7 +637,10 @@
     if (history.state && history.state.bkf) history.back(); else closeFortune();
   };
   function openFortune(push) {
-    if (!inApp()) { showInstall(); return; }
+    if (!canSee()) { showInstall(); return; }
+    showFortuneNow(push);
+  }
+  function showFortuneNow(push) {
     addCss();
     loadFortune(function () {
       if (document.getElementById('bkb-fortune')) return;
@@ -644,7 +668,7 @@
       ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
       ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_today_cover.webp" alt="오늘의 운세 — 앱 설치하면 매일 무료예요"><div class="tx"><b>오늘 내 점수는 몇 점?</b></div></a>';
       ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
-      if (tapped() && !inApp()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
+      if (tapped() && !canSee()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
       track.insertBefore(ns, track.firstChild);
     }
   }
@@ -654,7 +678,7 @@
     var v = new URLSearchParams(location.search).get('bkf');
     if (!v) return;
     try { var q = new URLSearchParams(location.search); q.delete('bkf'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { }
-    if (v === 'install' || v === 'tap') { if (inApp()) return; try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } showInstall(); }
+    if (v === 'install' || v === 'tap') { if (canSee()) { openFortune(false); return; } try { sessionStorage.setItem('bkb_tapped', '1'); } catch (e) { } if (isKakao || isInAppOther) { highlight(); return; } showInstall(); }
     else openFortune(false);
   }
 
