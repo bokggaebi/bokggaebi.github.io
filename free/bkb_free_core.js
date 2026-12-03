@@ -251,7 +251,7 @@
     var bg = getComputedStyle(st).backgroundColor; r.style.background = bg; r.querySelector('.fd').style.background = 'linear-gradient(to right,rgba(0,0,0,0),' + bg + ' 55%)';
     var hd = st.querySelector('header'), c = document.getElementById('bkb-cpb');
     if (hd && !c) { c = document.createElement('a'); c.id = 'bkb-cpb'; c.textContent = '💬 쿠폰 받기'; hd.insertBefore(c, hd.lastElementChild); }
-    if (c) c.href = cc ? cc.getAttribute('href') : '/auth/kakao/start';
+    if (c) { var hr = cc ? cc.getAttribute('href') : '/auth/kakao/start'; if (hr) { c.href = hr; c.style.removeProperty('display'); } else { c.removeAttribute('href'); c.style.setProperty('display', 'none', 'important'); } } /* 2026-12-03: 쿠폰 이미 받은 회원은 띠에 링크가 없어 404 나던 것 → 버튼 숨김 */
     document.documentElement.classList.add('bkb-icon');
     document.documentElement.classList.toggle('bkb-menu', !!new URLSearchParams(location.search).get('menu')); tick(); }
   function tick() { var st = document.querySelector('div.sticky.top-0'), g = document.getElementById('bkb-ic'), r = document.getElementById('bkb-icr'), c = document.getElementById('bkb-cpb'), cc = document.getElementById('bkb-chcard');
@@ -744,4 +744,27 @@
     document.cookie='bkb_em=; Domain=bokggaebi.com; Path=/; Max-Age=0; Secure; SameSite=Lax';
     if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !localStorage.getItem('bkb_email')) localStorage.setItem('bkb_email',v);
   }catch(e){}
+})();
+
+/* ☰ 메뉴 '무료' 목록 맨 위에 '오늘의 운세' 한 줄 (2026-12-03) — 누르면 /?bkf=1 → 앱이 아니면 설치 팝업, 앱이면 운세 화면 */
+(function () {
+  if (window.__bkbMenuToday) return; window.__bkbMenuToday = 1;
+  function add() {
+    var d = document.querySelector('[role=dialog]'); if (!d) return;
+    var bs = d.querySelectorAll('button[aria-expanded]');
+    for (var i = 0; i < bs.length; i++) {
+      if ((bs[i].textContent || '').trim() !== '무료') continue;
+      var ul = bs[i].parentElement && bs[i].parentElement.querySelector('ul');
+      if (!ul || ul.querySelector('[data-bkb-today]')) return;
+      var ref = ul.querySelector('a');
+      var li = document.createElement('li'); li.setAttribute('data-bkb-today', '1');
+      var a = document.createElement('a');
+      a.className = ref ? ref.className : 'block py-2 text-[15px]';
+      a.href = '/?bkf=1';
+      a.innerHTML = '오늘의 운세 <span style="font-size:11px;font-weight:800;background:#FEE500;color:#1a1300;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:1px">매일 무료</span>';
+      li.appendChild(a); ul.insertBefore(li, ul.firstChild);
+    }
+  }
+  new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
+  add();
 })();
