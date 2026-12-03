@@ -512,10 +512,10 @@
     '#bkb-page ol{margin:22px 0 0;padding-left:20px;font-size:16px;line-height:1.9}#bkb-page ol b{color:#e2522b}' +
     '#bkb-fortune{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;background:#0b0a12;-webkit-overflow-scrolling:touch}' +
     '.bkb-fcard{position:relative;display:block;aspect-ratio:9/16;width:100%;overflow:hidden;border-radius:.75rem;background:radial-gradient(circle at 50% 38%,#1d3c9a 0,#0d1640 55%,#070a1c 100%);text-decoration:none;color:#fff}' +
-    '.bkb-fcard img{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);border-radius:22%}' +
-    '.bkb-fcard .tg{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;background:#FEE500;color:#1a1300;border-radius:6px;padding:2px 7px}' +
+    '.bkb-fcard img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}' +
+    '.bkb-fcard .tg{display:none;position:absolute;left:50%;bottom:44px;transform:translateX(-50%);white-space:nowrap;z-index:2;font-size:11px;font-weight:700;background:#FEE500;color:#1a1300;border-radius:6px;padding:2px 7px}' +
     '.bkb-fcard .tx{position:absolute;left:0;right:0;bottom:0;padding:10px 10px 12px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.4),transparent)}' +
-    '@keyframes bkbPulse{0%,100%{box-shadow:0 0 0 0 rgba(254,229,0,.9)}50%{box-shadow:0 0 0 8px rgba(254,229,0,0)}}.bkb-fcard.bkb-pulse{animation:bkbPulse 1.2s ease-in-out infinite;outline:3px solid #FEE500;outline-offset:-3px}' +
+    '@keyframes bkbPulse{0%,100%{box-shadow:0 0 0 0 rgba(254,229,0,.9)}50%{box-shadow:0 0 0 8px rgba(254,229,0,0)}}.bkb-fcard.bkb-pulse{animation:bkbPulse 1.2s ease-in-out infinite;outline:3px solid #FEE500;outline-offset:-3px}.bkb-fcard.bkb-pulse .tg{display:block}' +
     '.bkb-fcard .tx b{display:block;font-size:14px;line-height:1.35}.bkb-fcard .tx span{display:block;margin-top:4px;font-size:11px;line-height:1.35;color:rgba(255,255,255,.8)}';
   function addCss() { if (document.getElementById('bkb-app-css')) return; var s = document.createElement('style'); s.id = 'bkb-app-css'; s.textContent = css; (document.head || document.documentElement).appendChild(s); }
 
@@ -642,7 +642,7 @@
       addCss();
       var ns = document.createElement('div');
       ns.className = slide.className; ns.setAttribute('data-bkb-fcard', '1');
-      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_icon_b192.png" alt=""><div class="tx"><b>오늘의 운세</b><span>내 사주로 보는 오늘 점수, 연애·재물·일·건강</span></div></a>';
+      ns.innerHTML = '<a class="bkb-fcard" href="/?bkf=1"><span class="tg">매일 무료</span><img src="' + BASE + 'bkf_today_cover.webp" alt="오늘의 운세 — 앱 설치하면 매일 무료예요"><div class="tx"><b>오늘 내 점수는 몇 점?</b></div></a>';
       ns.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); openFortune(true); });
       if (tapped() && !inApp()) { addCss(); var fa = ns.querySelector('.bkb-fcard'); fa.classList.add('bkb-pulse'); fa.querySelector('.tg').textContent = '여기를 눌러 주세요'; }
       track.insertBefore(ns, track.firstChild);
