@@ -443,61 +443,6 @@
 
 
 /* ── 복깨비 앱(홈 화면 설치) + 오늘의 운세 (2026-12-03) ── */
-/* 테스트용 전체 초기화: www.bokggaebi.com/?bkb=reset (2026-12-04)
-   이 폰(브라우저)에 남은 복깨비 기록을 모두 지우고 → 무료사주 쪽 기록도 지우고 → 로그아웃 → 첫 화면.
-   손님은 모르는 주소라 평소 화면에는 아무 영향 없음. */
-(function () {
-  try {
-    if (window.__bkbReset) return;
-    var q = new URLSearchParams(location.search);
-    if (q.get('bkb') === 'reset') {
-      window.__bkbReset = 1;
-      window.__bkbApp = 1; /* 초기화 중엔 설치·운세 부분 실행 안 함 */
-      var cover = document.createElement('div');
-      cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0a12;color:#fff;display:flex;align-items:center;justify-content:center;font:600 17px/1.6 sans-serif;text-align:center;padding:20px';
-      cover.textContent = '테스트 초기화 중이에요…';
-      (document.body || document.documentElement).appendChild(cover);
-      var wipe = function () {
-        try { localStorage.clear(); } catch (e) { }
-        try { sessionStorage.clear(); } catch (e) { }
-        try {
-          document.cookie.split(';').forEach(function (c) {
-            var n = c.split('=')[0].trim(); if (!n) return;
-            ['', '; domain=.bokggaebi.com', '; domain=bokggaebi.com', '; domain=' + location.hostname].forEach(function (d) {
-              document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + d;
-            });
-          });
-        } catch (e) { }
-      };
-      wipe();
-      var done = false;
-      var fin = function () {
-        if (done) return; done = true;
-        wipe();
-        try { sessionStorage.setItem('bkb_reset_done', '1'); } catch (e) { }
-        location.replace('/auth/logout');
-      };
-      var f = document.createElement('iframe');
-      f.style.display = 'none'; f.src = 'https://free.bokggaebi.com/reset?k=bkb1129';
-      f.onload = function () { setTimeout(fin, 300); };
-      setTimeout(fin, 5000);
-      (document.body || document.documentElement).appendChild(f);
-      return;
-    }
-    if (sessionStorage.getItem('bkb_reset_done')) {
-      sessionStorage.removeItem('bkb_reset_done');
-      var show = function () {
-        var t = document.createElement('div');
-        t.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2147483647;background:rgba(0,0,0,.85);color:#fff;padding:18px 24px;border-radius:14px;font:700 16px/1.6 sans-serif;text-align:center;max-width:80vw';
-        t.innerHTML = '초기화했어요<br>이제 첫 손님이에요';
-        document.body.appendChild(t);
-        setTimeout(function () { t.remove(); }, 2500);
-      };
-      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
-    }
-  } catch (e) { }
-})();
-
 (function () {
   if (window.__bkbApp) return; window.__bkbApp = 1;
   var BASE = 'https://bokggaebi.github.io/free/';
