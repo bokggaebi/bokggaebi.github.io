@@ -1053,3 +1053,13 @@
     try { r.replace(h); window.scrollTo(0, 0); } catch (x) { location.href = h; }
   }, true);
 })();
+
+/* ── '오늘의 운세' 아이콘: 첫 화면에 오늘의 운세 카드가 있으면 그 카드를 누른 것과 똑같이(새로 열지 않음), 없으면 /?bkf=1 (2026-12-05) ── */
+(function () {
+  if (window.__bkbIcToday2) return; window.__bkbIcToday2 = 1;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.bkb-today') : null; if (!a) return;
+    var c = document.querySelector('[data-bkb-fcard] .bkb-fcard'); if (!c) return;
+    e.preventDefault(); e.stopPropagation(); c.click();
+  }, true);
+})();
