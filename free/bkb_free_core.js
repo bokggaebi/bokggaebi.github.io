@@ -1011,3 +1011,45 @@
   }
   fix(); setInterval(fix, 1000);
 })();
+
+
+/* ── 아이콘 메뉴: 맨 앞 '전체' + '무료' 앞 '오늘의 운세' (12개 = 한 줄 6칸 2줄) + 누를 때 사이트를 새로 열지 않고 목록만 바꾸기 (2026-12-05)
+   이유: 아이콘을 누를 때마다 새로 열려서 ① 뒤로 가기가 누른 수만큼 쌓임 ② 하단 회색칸이 작아졌다 커짐 → 타이탄 자체 이동(router.replace)으로 바꿈
+   '오늘의 운세'는 첫 화면 카드와 같은 /?bkf=1 (원래대로 새로 열림) */
+(function () {
+  if (window.__bkbIcAll) return; window.__bkbIcAll = 1;
+  var ALL = '<svg viewBox="0 0 24 24"><defs><linearGradient id="GID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#f3c14a"/></linearGradient></defs>'
+    + '<rect x="3" y="3" width="8" height="8" rx="2.2" fill="url(#GID)"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="url(#GID)"/>'
+    + '<rect x="3" y="13" width="8" height="8" rx="2.2" fill="url(#GID)"/><rect x="13" y="13" width="8" height="8" rx="2.2" fill="url(#GID)"/></svg>';
+  var TODAY = '<svg viewBox="0 0 24 24"><defs><linearGradient id="GID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3ff"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs>'
+    + '<path d="M12 22c-4.6 0-7.5-3-7.5-6.9 0-4.1 3.4-6.2 4-10.3 2.3 1.6 3.5 3.5 3.5 5.8 1.1-1.1 1.7-2.3 1.7-4 3 2.3 5.8 5.3 5.8 8.6 0 3.9-2.9 6.8-7.5 6.8z" fill="url(#GID)"/>'
+    + '<path d="M12 21c-1.9 0-3.1-1.2-3.1-2.9 0-1.8 1.5-2.8 1.8-4.6 1.4 1 2.4 2.3 2.4 3.6.5-.5.8-1 .8-1.8 1.2 1 2 2 2 3 0 1.6-1.4 2.7-3.9 2.7z" fill="#e6f7ff"/></svg>';
+  var st = document.createElement('style');
+  st.textContent = '#bkb-ic{grid-template-columns:repeat(6,1fr)!important;gap:10px 4px!important}#bkb-ic .bkb-t svg{width:26px;height:26px}.bkb-today b{white-space:nowrap;letter-spacing:-.5px}';
+  (document.head || document.documentElement).appendChild(st);
+  var seq = 0; /* 그림 색(그라데이션) 이름이 겹치면 숨은 줄 때문에 그림이 안 보여서 하나씩 다른 이름 */
+  function mk(cls, href, svg, name) { var a = document.createElement('a'); a.className = 'bkb-it ' + cls; a.href = href;
+    a.innerHTML = '<span class="bkb-t">' + svg.replace(/GID/g, 'bkbgX' + (++seq)) + '</span><b>' + name + '</b>'; return a; }
+  function fix() {
+    if (location.pathname !== '/') return;
+    var on = !new URLSearchParams(location.search).get('menu');
+    var ids = ['bkb-ic', 'bkb-icr'];
+    for (var i = 0; i < ids.length; i++) {
+      var g = document.getElementById(ids[i]); if (!g) continue;
+      var box = ids[i] === 'bkb-icr' ? g.querySelector('.rs') : g; if (!box) continue;
+      var a = box.querySelector('.bkb-all'); if (!a) { a = mk('bkb-all', '/', ALL, '전체'); box.insertBefore(a, box.firstChild); }
+      if (a.classList.contains('bkb-on') !== on) a.classList.toggle('bkb-on', on);
+      if (!box.querySelector('.bkb-today')) box.insertBefore(mk('bkb-today', '/?bkf=1', TODAY, '오늘의 운세'), box.querySelector('a.bkb-it[href^="https://free."]'));
+    }
+  }
+  fix(); setInterval(fix, 300);
+  try { new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.bkb-it') : null; if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.charAt(0) !== '/' || h.indexOf('bkf=') > -1 || location.pathname !== '/') return;
+    var r = window.next && window.next.router; if (!r || !r.replace) return;
+    e.preventDefault(); e.stopPropagation();
+    try { r.replace(h); window.scrollTo(0, 0); } catch (x) { location.href = h; }
+  }, true);
+})();
