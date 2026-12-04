@@ -1077,7 +1077,14 @@
   window.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a.bkb-all') : null; if (!a) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    location.replace('/');
+    /* 2026-12-05: '전체'도 새로 열지 않고 바로 — 테두리 즉시, 첫 화면은 미리 받아 둔 것으로(추천 칸 순서는 아래 '아이콘 즉시 전환'이 바로잡음) */
+    var all = document.querySelectorAll('a.bkb-it');
+    for (var i = 0; i < all.length; i++) { var on = all[i].classList.contains('bkb-all'); if (all[i].classList.contains('bkb-on') !== on) all[i].classList.toggle('bkb-on', on); }
+    document.documentElement.classList.remove('bkb-onmenu');
+    var r = window.next && window.next.router;
+    if (!r || !r.replace || location.pathname !== '/') { location.replace('/'); return; }
+    if (!new URLSearchParams(location.search).get('menu')) { window.scrollTo(0, 0); return; }
+    try { r.replace('/'); window.scrollTo(0, 0); } catch (x) { location.replace('/'); }
   }, true);
 })();
 
@@ -1106,6 +1113,7 @@
       var h = as[i].getAttribute('href'); if (seen[h]) continue; seen[h] = 1; n++;
       try { r.prefetch(h, { kind: 'full' }); } catch (e) { }
     }
+    if (isMenu()) { try { r.prefetch('/', { kind: 'full' }); } catch (e) { } }
     if (n) last = Date.now();
     return n > 0;
   }
@@ -1121,6 +1129,7 @@
     var all = document.querySelectorAll('a.bkb-it');
     for (var i = 0; i < all.length; i++) { var on = (all[i].getAttribute('href') || '') === h; if (all[i].classList.contains('bkb-on') !== on) all[i].classList.toggle('bkb-on', on); }
     document.documentElement.classList.toggle('bkb-onmenu', h !== '/');
+    if (h !== '/') setTimeout(function () { var r = window.next && window.next.router; try { if (r && r.prefetch) r.prefetch('/', { kind: 'full' }); } catch (x) { } }, 300);
   }, true);
 
   /* ③ 가격 바로 표시 */
@@ -1159,7 +1168,18 @@
       fit(box);
     }
   }
-  function onChange() { if (isMenu()) { document.documentElement.classList.add('bkb-onmenu'); apply(); } }
+  /* 첫 화면 추천 칸('OO 님에게 딱 맞는'·'처음이라면')은 항상 첫 칸(BEST) 바로 아래 — 새로 열지 않고 돌아올 때 순서가 바뀌는 것 방지 */
+  function order() {
+    if (location.pathname !== '/' || isMenu()) return;
+    var sec = document.querySelector('section.space-y-10'); if (!sec) return;
+    var first = null, c = sec.firstElementChild;
+    for (; c; c = c.nextElementSibling) { if (c.tagName === 'TEMPLATE' || c.id === 'bkb-greet' || c.id === 'bkb-greet2') continue; first = c; break; }
+    if (!first) return;
+    var ids = ['bkb-greet2', 'bkb-greet'];
+    for (var i = 0; i < ids.length; i++) { var g = document.getElementById(ids[i]);
+      if (g && g.parentElement === sec && (first.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_PRECEDING)) sec.insertBefore(g, first.nextSibling); }
+  }
+  function onChange() { if (isMenu()) { document.documentElement.classList.add('bkb-onmenu'); apply(); } else order(); }
   try { new MutationObserver(onChange).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
   setTimeout(grab, 1500); setTimeout(grab, 4000); setTimeout(grab, 8000); apply();
 })();
