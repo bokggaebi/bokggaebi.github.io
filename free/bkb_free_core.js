@@ -934,7 +934,7 @@
   if (document.getElementById('bkb-logoband')) return;
   var st = document.createElement('style'); st.id = 'bkb-logoband';
   st.textContent =
-    'header a img[src*="28ef7fc8"]{height:31px!important;width:auto!important;max-height:none!important}' +
+    'header a img[src*="28ef7fc8"]{height:34px!important;width:auto!important;max-height:none!important}' +
     '#bkb-chcard{background:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important;background-image:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important}';
   (document.head || document.documentElement).appendChild(st);
 })();
