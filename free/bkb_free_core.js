@@ -1063,3 +1063,20 @@
     e.preventDefault(); e.stopPropagation(); c.click();
   }, true);
 })();
+
+/* ── 아이콘 메뉴 보완 (2026-12-05): ① 카테고리 화면에서는 첫 화면용 '처음이라면 이 사주부터'(#bkb-greet2, GTM) 숨김
+   ② '전체'는 첫 화면을 새로 열기(슬라이드·추천 줄·무료 칸 순서가 원래대로) — 방문 기록은 안 쌓이게 replace ── */
+(function () {
+  if (window.__bkbIcFix2) return; window.__bkbIcFix2 = 1;
+  var st = document.createElement('style');
+  st.textContent = 'html.bkb-onmenu #bkb-greet2{display:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+  function mark() { var m = location.pathname === '/' && !!new URLSearchParams(location.search).get('menu');
+    if (document.documentElement.classList.contains('bkb-onmenu') !== m) document.documentElement.classList.toggle('bkb-onmenu', m); }
+  mark(); setInterval(mark, 200);
+  window.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.bkb-all') : null; if (!a) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    location.replace('/');
+  }, true);
+})();
