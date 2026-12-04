@@ -987,3 +987,27 @@
     }).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
 })();
+
+
+/* ── 첫 화면 무료 카드: '무료' 가격 줄 숨기고 그 자리에 소제목(작은 글씨) (2026-12-05) ── */
+(function () {
+  if (window.__bkbFreeCardTxt) return; window.__bkbFreeCardTxt = 1;
+  var IDS = ['cmwzrrm9n000207jjljpi18x7', 'cmwzrv84l000708l2v9gzmqaq', 'cmwzrses8000607jjm8zqmxpl', 'cmwzrsmmx000207jvbg5jsqkr',
+    'cmwzrsugd000707jvara54fc1', 'cmwzrtl5g000b07jjub2bgnyt', 'cmwzrtszs000g07jjw92t6k33', 'cmwzru0uh000308l2h6fv6aiw',
+    'cmwzru8oc000l07jjvypfhxx7', 'cmwzrugif000c07jv4gu7d9as'];
+  function fix() {
+    for (var k = 0; k < IDS.length; k++) {
+      var as = document.querySelectorAll('a[href*="/f/' + IDS[k] + '"]');
+      for (var i = 0; i < as.length; i++) {
+        var g = as[i].querySelector('.bg-gradient-to-t');
+        if (!g || g.getAttribute('data-bkbft')) continue;
+        var ps = g.querySelectorAll('p');
+        if (ps.length < 2 || (ps[0].textContent || '').trim() !== '무료') continue;
+        ps[0].style.display = 'none';
+        ps[1].style.marginTop = '0'; ps[1].style.fontSize = '12px'; ps[1].style.fontWeight = '500'; ps[1].style.color = '#fff';
+        g.setAttribute('data-bkbft', '1');
+      }
+    }
+  }
+  fix(); setInterval(fix, 1000);
+})();
