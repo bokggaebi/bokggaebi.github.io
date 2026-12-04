@@ -938,3 +938,52 @@
     '#bkb-chcard{background:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important;background-image:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important}';
   (document.head || document.documentElement).appendChild(st);
 })();
+
+/* ── 처음 온 손님(이름·생년월일 입력 전) 추천 칸 "처음이라면 이 사주부터" (2026-12-04) ──
+ * 이름을 넣은 손님은 GTM 'bkb-greet'(○○ 님에게 딱 맞는 사주)가 나오므로 이 칸은 안 보임.
+ * 상품 순서: 20대 여성·남성 추천을 섞은 젊은층 위주. 카드는 첫 화면에 있는 카드를 복사(가격 자동 맞춤 그대로 적용). */
+(function () {
+  if (window.__bkbGuestRec) return; window.__bkbGuestRec = 1;
+  var ID = 'bkb-greet2';
+  var LIST = ['cmvhyv8g8000808i8njt9d809', 'cmvhz6dgy000f08i89dv3us6a', 'cmw953mks000j08jmk7cuxpdo', 'cmvewiuh8001406l5xo8nrnnt',
+    'cmvhqytpa000202phayvaoly6', 'cmvhrduqq000302qhzwgv5ozg', 'cmvhrh9nt000k08l61nafv7w3', 'cmvgvg0nu000o08lfn8n8xiq3'];
+  // 솔로탈출 · 썸 · 속마음 · 재회 · 궁합 · 이직취업운 · 합격 · 재물
+  function hasName() {
+    try {
+      var g = JSON.parse(localStorage.getItem('funnel-progress') || 'null'); if (!g) return false;
+      for (var k in g) { var h = g[k]; if (h && h.formData && h.formData.name && String(h.formData.name).trim()) return true; }
+    } catch (e) {}
+    return false;
+  }
+  function run() {
+    if (location.pathname !== '/') return;
+    var mine = document.getElementById(ID);
+    if (hasName() || document.getElementById('bkb-greet')) { if (mine) mine.remove(); return; }
+    if (mine) return;
+    var sec = document.querySelector('section.space-y-10'); if (!sec || !sec.firstElementChild) return;
+    var cards = [];
+    for (var i = 0; i < LIST.length; i++) {
+      var as = sec.querySelectorAll('a[href*="/f/' + LIST[i] + '"]');
+      for (var j = 0; j < as.length; j++) {
+        var a = as[j], w = a.closest('[class*="basis-"]');
+        if (w && a.querySelector('img') && /원/.test(a.innerText)) { cards.push(w.cloneNode(true)); break; }
+      }
+    }
+    if (cards.length < 4) return;
+    var b = document.createElement('div'); b.id = ID;
+    b.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px"><span style="font-size:20px">🔥</span>' +
+      '<h2 style="font-size:19px;font-weight:800;margin:0;line-height:1.3">처음이라면 이 사주부터</h2></div>' +
+      '<div class="bkb-row" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-left:-12px;-webkit-overflow-scrolling:touch;scrollbar-width:none"></div>';
+    var row = b.querySelector('.bkb-row');
+    for (var c = 0; c < cards.length; c++) { cards[c].style.scrollSnapAlign = 'start'; row.appendChild(cards[c]); }
+    sec.insertBefore(b, sec.firstElementChild.nextSibling);
+  }
+  var n = 0, iv = setInterval(function () { try { run(); } catch (e) {} if (++n > 40) clearInterval(iv); }, 300);
+  var busy = false;
+  try {
+    new MutationObserver(function () {
+      if (busy) return; busy = true;
+      setTimeout(function () { busy = false; try { run(); } catch (e) {} }, 400);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
