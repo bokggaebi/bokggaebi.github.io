@@ -1080,3 +1080,86 @@
     location.replace('/');
   }, true);
 })();
+
+
+/* ── 아이콘 즉시 전환 (2026-12-05, 사용자: "0.4초도 느리다") ──
+   ① 첫 화면이 열리면 아이콘 메뉴(인생~살풀이) 목록을 타이탄 방식으로 미리 받아 둠(router.prefetch full) → 누르면 서버 안 기다리고 바로 바뀜
+      (미리 받기 전이면 예전처럼 타이탄이 불러옴, 4분마다·화면 복귀 때 다시 받아 둠)
+   ② 누르는 순간 노란 테두리 바로 옮김
+   ③ 카테고리 화면 카드 가격: 첫 화면 카드에 적힌 가격을 기억해 두었다가 바로 표시(없을 때만 예전처럼 상품 페이지에서 읽음)
+   ④ 카테고리 화면에서는 이름 넣은 손님용 'OO 님에게 딱 맞는 사주'(#bkb-greet, GTM)도 숨김 — GTM은 안 건드림 */
+(function () {
+  if (window.__bkbFastIc) return; window.__bkbFastIc = 1;
+  var st = document.createElement('style');
+  st.textContent = 'html.bkb-onmenu #bkb-greet,html.bkb-onmenu #bkb-greet2{display:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+
+  function isMenu() { return location.pathname === '/' && !!new URLSearchParams(location.search).get('menu'); }
+
+  /* ① 미리 받아 두기 */
+  var last = 0;
+  function prefetch() {
+    if (location.pathname !== '/' || document.visibilityState === 'hidden') return false;
+    var r = window.next && window.next.router; if (!r || !r.prefetch) return false;
+    var as = document.querySelectorAll('a.bkb-it[href^="/?menu="]'), seen = {}, n = 0;
+    for (var i = 0; i < as.length; i++) {
+      var h = as[i].getAttribute('href'); if (seen[h]) continue; seen[h] = 1; n++;
+      try { r.prefetch(h, { kind: 'full' }); } catch (e) { }
+    }
+    if (n) last = Date.now();
+    return n > 0;
+  }
+  var tries = 0, iv = setInterval(function () { if (prefetch() || ++tries > 60) clearInterval(iv); }, 300);
+  setInterval(function () { if (Date.now() - last > 240000) prefetch(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 240000) prefetch(); });
+
+  /* ② 누르는 순간 테두리 옮기기 (기존 이동 코드보다 먼저 실행) */
+  window.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.bkb-it') : null; if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('/?menu=') !== 0 && h !== '/') return;
+    var all = document.querySelectorAll('a.bkb-it');
+    for (var i = 0; i < all.length; i++) { var on = (all[i].getAttribute('href') || '') === h; if (all[i].classList.contains('bkb-on') !== on) all[i].classList.toggle('bkb-on', on); }
+    document.documentElement.classList.toggle('bkb-onmenu', h !== '/');
+  }, true);
+
+  /* ③ 가격 바로 표시 */
+  var PR = {};
+  try { PR = JSON.parse(sessionStorage.getItem('bkb_pr2') || '{}') || {}; } catch (e) { PR = {}; }
+  function num(s) { return +String(s).replace(/[^0-9]/g, ''); }
+  function grab() {
+    if (isMenu()) return;
+    var as = document.querySelectorAll('a[href*="/f/"]'), got = 0;
+    for (var i = 0; i < as.length; i++) {
+      var m = (as[i].getAttribute('href') || '').match(/\/f\/([^/?#]+)/); if (!m) continue;
+      var t = (as[i].innerText || '').replace(/\u0336/g, '');
+      var d = t.match(/할인\s*([0-9][0-9,]*)\s*원/), o = t.match(/정가\s*([0-9][0-9,]*)\s*원/);
+      if (d && o) { var v = { o: num(o[1]), d: num(d[1]) }; if (!PR[m[1]] || PR[m[1]].o !== v.o || PR[m[1]].d !== v.d) { PR[m[1]] = v; got++; } }
+    }
+    if (got) try { sessionStorage.setItem('bkb_pr2', JSON.stringify(PR)); } catch (e) { }
+  }
+  function won(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+  function html(v) { var d = v.d, o = v.o;
+    if (!d) return '<div class="l1"><span class="dp">무료</span></div>';
+    if (!o || o <= d) return '<div class="l1"><span class="dp">' + won(d) + '</span></div>';
+    return '<div class="l1"><span class="pc">' + Math.round((1 - d / o) * 100) + '% 할인</span><span class="dp">' + won(d) + '</span></div><div class="op">정가 <s>' + won(o) + '</s></div>'; }
+  function fit(box) { var l = box.querySelector('.l1'); if (!l) return; var fs = 14; l.style.fontSize = fs + 'px';
+    while (l.offsetWidth > box.clientWidth && fs > 10) { fs -= 0.5; l.style.fontSize = fs + 'px'; } }
+  function apply() {
+    if (!isMenu()) return;
+    var ims = document.querySelectorAll('div.aspect-\\[4\\/5\\]>img.object-cover');
+    for (var i = 0; i < ims.length; i++) {
+      var a = ims[i].closest('a'); if (!a || a.getAttribute('data-bkbp')) continue;
+      var m = (a.getAttribute('href') || '').match(/\/f\/([^/?#]+)/); if (!m || !PR[m[1]]) continue;
+      var p = a.querySelector('p'); if (!p) continue; a.setAttribute('data-bkbp', '1');
+      var w = p.parentElement; w.style.flexDirection = 'column'; w.style.alignItems = 'flex-start'; w.style.justifyContent = 'center';
+      var box = document.createElement('div'); box.className = 'bkb-pr'; box.innerHTML = html(PR[m[1]]); box.style.marginTop = '0';
+      w.appendChild(box); p.style.display = 'none';
+      var im = a.querySelector('div.aspect-\\[4\\/5\\]'); if (im) im.style.aspectRatio = '2 / 3';
+      fit(box);
+    }
+  }
+  function onChange() { if (isMenu()) { document.documentElement.classList.add('bkb-onmenu'); apply(); } }
+  try { new MutationObserver(onChange).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+  setTimeout(grab, 1500); setTimeout(grab, 4000); setTimeout(grab, 8000); apply();
+})();
