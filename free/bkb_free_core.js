@@ -928,3 +928,13 @@
   try { new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
   var n = 0, iv = setInterval(function () { fix(); if (++n > 20) clearInterval(iv); }, 1000);
 })();
+
+/* ── 로고 30% 키우기 + 가입 쿠폰 띠 바탕을 아이콘 칸과 같은 짙은 그레이로 (2026-12-04) ── */
+(function () {
+  if (document.getElementById('bkb-logoband')) return;
+  var st = document.createElement('style'); st.id = 'bkb-logoband';
+  st.textContent =
+    'header a img[src*="28ef7fc8"]{height:31px!important;width:auto!important;max-height:none!important}' +
+    '#bkb-chcard{background:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important;background-image:radial-gradient(120% 100% at 50% 0%,#2c2a33,#141318)!important}';
+  (document.head || document.documentElement).appendChild(st);
+})();
