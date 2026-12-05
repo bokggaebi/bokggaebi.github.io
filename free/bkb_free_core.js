@@ -1225,3 +1225,5 @@
   st.textContent = '@media (max-width: 350px), (max-aspect-ratio: 1/2){html.bkb-fpage main video.object-cover,html.bkb-fpage main img.z-0.object-cover{object-fit:contain!important}}';
   (document.head || document.documentElement).appendChild(st);
 })();
+/* __bkbEmailFill (2026-12-05): 결제 화면에서 가입하고 돌아온 직후 이메일 칸이 비어 쿠폰이 안 붙던 문제 — 회원이면 저장된 이메일을 채워 쿠폰 자동 적용되게 */
+(function(){if(window.__bkbEmailFill)return;window.__bkbEmailFill=1;var RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;function run(){try{if(location.pathname.indexOf('/f/')!==0||location.search.indexOf('step_outro')<0)return;var m=document.querySelector('main');if(!m||/가입하고 쿠폰 받기/.test(m.innerText))return;var e=localStorage.getItem('bkb_email')||'';if(!RE.test(e))return;var i=m.querySelector('input[type=email]');if(!i||i.value||i.getAttribute('data-bkbef')||document.activeElement===i)return;i.setAttribute('data-bkbef','1');var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,e);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));i.dispatchEvent(new Event('blur',{bubbles:true}));}catch(x){}}setInterval(run,800);})();
