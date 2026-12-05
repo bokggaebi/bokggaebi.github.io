@@ -1183,3 +1183,14 @@
   try { new MutationObserver(onChange).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
   setTimeout(grab, 1500); setTimeout(grab, 4000); setTimeout(grab, 8000); apply();
 })();
+
+/* ── 상품 진행 화면(/f/…) 1단계 시작 영상 위 왼쪽 위 로고 숨김 (2026-12-05 사용자 요청: 로고는 첫 화면에만) — ☰ 메뉴·그림자 띠는 그대로 ── */
+(function () {
+  if (window.__bkbFLogo) return; window.__bkbFLogo = 1;
+  var st = document.createElement('style');
+  st.textContent = 'html.bkb-fpage header a[href="/"]{visibility:hidden!important}';
+  (document.head || document.documentElement).appendChild(st);
+  function mark() { var f = location.pathname.indexOf('/f/') === 0;
+    if (document.documentElement.classList.contains('bkb-fpage') !== f) document.documentElement.classList.toggle('bkb-fpage', f); }
+  mark(); setInterval(mark, 200);
+})();
