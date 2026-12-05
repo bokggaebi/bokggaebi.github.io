@@ -1194,3 +1194,25 @@
     if (document.documentElement.classList.contains('bkb-fpage') !== f) document.documentElement.classList.toggle('bkb-fpage', f); }
   mark(); setInterval(mark, 200);
 })();
+
+/* ── 상품 진행 화면(/f/…) 폰 화면 맞춤 (2026-12-05 사용자 요청)
+   ① 접은 폴더블처럼 아주 좁은 화면(가로:세로 0.43 이하)에서는 화면 전체 영상·배경 그림을 폭에 맞춰 다 보이게(좌우 잘림·글자 잘림 방지) — 상세 안내 말풍선 그림은 말풍선 위치 때문에 그대로
+   ② '다음으로' 버튼이 폰 아래로 너무 내려가는 것 — 화면 높이를 실제 보이는 높이(innerHeight)로 맞추고, 버튼 아래 여백을 16px 더 */
+(function () {
+  if (window.__bkbFFit) return; window.__bkbFFit = 1;
+  var st = document.createElement('style');
+  st.textContent = '@media (max-aspect-ratio: 43/100){html.bkb-fpage main video.object-cover,html.bkb-fpage main img.z-0.object-cover{object-fit:contain!important}}'
+    + 'html.bkb-fpage main section.pb-8{padding-bottom:calc(2rem + 16px + env(safe-area-inset-bottom))!important}'
+    + 'html.bkb-fpage main section.pb-10{padding-bottom:calc(2.5rem + 16px + env(safe-area-inset-bottom))!important}';
+  (document.head || document.documentElement).appendChild(st);
+  function fit() {
+    if (location.pathname.indexOf('/f/') !== 0) return;
+    var h = window.innerHeight; if (!h) return;
+    var ds = document.querySelectorAll('div.isolate.overflow-hidden.bg-black');
+    for (var i = 0; i < ds.length; i++) { var d = ds[i]; if ((d.className || '').indexOf('h-[100dvh]') < 0) continue;
+      if (d.style.height !== h + 'px') d.style.height = h + 'px'; }
+  }
+  fit(); setInterval(fit, 300);
+  window.addEventListener('resize', fit);
+  try { window.visualViewport && window.visualViewport.addEventListener('resize', fit); } catch (e) { }
+})();
