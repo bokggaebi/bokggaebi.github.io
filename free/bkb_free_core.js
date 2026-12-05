@@ -1216,3 +1216,12 @@
   window.addEventListener('resize', fit);
   try { window.visualViewport && window.visualViewport.addEventListener('resize', fit); } catch (e) { }
 })();
+
+/* ── 접은 폴더블 잘림 보완 (2026-12-05): 브라우저 주소창·도구줄 때문에 실제 화면이 덜 길어져 0.43 기준에 안 걸렸음 →
+   폭 350px 이하(접은 폴더블) 또는 가로:세로 1:2 이하 화면이면 전체 화면 영상·배경 그림을 다 보이게 ── */
+(function () {
+  if (window.__bkbFFit2) return; window.__bkbFFit2 = 1;
+  var st = document.createElement('style');
+  st.textContent = '@media (max-width: 350px), (max-aspect-ratio: 1/2){html.bkb-fpage main video.object-cover,html.bkb-fpage main img.z-0.object-cover{object-fit:contain!important}}';
+  (document.head || document.documentElement).appendChild(st);
+})();
