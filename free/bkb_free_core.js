@@ -328,9 +328,9 @@
   function info() {
     var w; try { w = JSON.parse(g('bkb_welcome') || 'null'); } catch (e) { w = null; }
     if (!w || !w.issuedAt) return null;
-    var end = w.issuedAt + 7 * 864e5; if (Date.now() > end) return null;
-    var d = new Date(end), second = g('bkb_pack1_used') === '1';
-    return { amt: second ? 2000 : 3000, second: second, until: (d.getMonth() + 1) + '월 ' + d.getDate() + '일' };
+    var end = (function(ts){var k=new Date(ts+7*864e5+9*36e5);return Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate(),23,59,59)-9*36e5;})(w.issuedAt); if (Date.now() > end) return null;
+    var d = new Date(end + 9 * 36e5), second = g('bkb_pack1_used') === '1';
+    return { amt: second ? 2000 : 3000, second: second, until: (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일' };
   }
   function clear() {
     var b = document.getElementById('bkbp-pre'); if (b) b.remove();
@@ -778,7 +778,7 @@
   function pack() {
     try {
       var w = JSON.parse(localStorage.getItem('bkb_welcome') || 'null'); if (!w || !w.issuedAt) return null;
-      var d = new Date(w.issuedAt + 7 * 864e5); d.setHours(23, 59, 59, 0); if (d.getTime() < Date.now()) return null;
+      var d = new Date((function(ts){var k=new Date(ts+7*864e5+9*36e5);return Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate(),23,59,59)-9*36e5;})(w.issuedAt)); if (d.getTime() < Date.now()) return null;
       return { dl: d, second: localStorage.getItem('bkb_pack1_used') === '1' };
     } catch (e) { return null; }
   }
@@ -1231,3 +1231,6 @@
 (function(){if(window.__bkbLandHome)return;window.__bkbLandHome=1;try{var p=location.pathname,s=location.search;if(p.indexOf('/f/')!==0)return;var st=(s.match(/[?&]step=([^&]+)/)||[])[1];if(st&&st!=='step_intro')return;var r=document.referrer||'';if(/^https?:\/\/([^\/]*\.)?bokggaebi\.com/i.test(r))return;if(sessionStorage.getItem('bkb_landhome'))return;sessionStorage.setItem('bkb_landhome','1');var go=function(){try{if(location.pathname!==p)return;var u=location.pathname+location.search+location.hash;var hs=history.state;history.replaceState(hs,'','/');history.pushState(hs,'',u);}catch(e){}};if(document.readyState==='complete')setTimeout(go,600);else window.addEventListener('load',function(){setTimeout(go,600);});}catch(e){}})();
 /* __bkbPayBack (2026-12-05): 폰 결제 후 결과지에서 뒤로 가기를 누르면 이미 끝난 토스 결제 페이지('일시적인 오류')로 가던 문제 — 결제 버튼을 누른 그 창에서 결과지에 도착하면 뒤로 가기가 복깨비 첫 화면으로 가게 (보관함·메일로 연 결과지는 그대로) */
 (function(){if(window.__bkbPayBack)return;window.__bkbPayBack=1;var RX=/^\/order\/[^\/]+\/result\/?$/;try{window.addEventListener('popstate',function(e){try{if(e.state&&e.state.bkb&&location.pathname==='/')location.replace('/');}catch(x){}});document.addEventListener('click',function(ev){try{if(location.pathname.indexOf('/f/')!==0)return;var b=ev.target&&ev.target.closest&&ev.target.closest('button');if(b&&/결제/.test(b.innerText||''))sessionStorage.setItem('bkb_paying',String(Date.now()));}catch(e){}},true);var done=0;var iv=setInterval(function(){try{if(done)return;var p=location.pathname;if(!RX.test(p))return;var t=+(sessionStorage.getItem('bkb_paying')||0);if(!t||Date.now()-t>7200000)return;done=1;clearInterval(iv);sessionStorage.removeItem('bkb_paying');setTimeout(function(){try{if(location.pathname!==p)return;var u=location.pathname+location.search+location.hash;var hs=history.state;history.replaceState({bkb:1},'','/');history.pushState(hs,'',u);}catch(e){}},600);}catch(e){}},700);}catch(e){}})();
+
+/* ── 한국 시간 통일 (2026-12-07): 보관함 날짜를 주문번호(cuid) 시각으로 한국 날짜 표시 ── */
+(function(){try{function fix(){if(!/\/library/.test(location.pathname))return;var as=document.querySelectorAll('a[href*="/order/"]');for(var i=0;i<as.length;i++){var m=(as[i].getAttribute('href')||'').match(/order\/c([a-z0-9]{8})/);if(!m)continue;var ts=parseInt(m[1],36);if(!(ts>1.6e12&&ts<4e12))continue;var k=new Date(ts+9*36e5),txt=(k.getUTCMonth()+1)+'월 '+k.getUTCDate()+'일';var sp=as[i].querySelectorAll('span');for(var j=0;j<sp.length;j++){var s=sp[j],v=(s.textContent||'').trim();if(s.children.length===0&&/^\d{1,2}월 \d{1,2}일$/.test(v)&&v!==txt)s.textContent=txt;}}}fix();setInterval(fix,800);}catch(e){}})();
