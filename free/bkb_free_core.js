@@ -1253,3 +1253,6 @@ function ensure(){if(!isLib()){autoDone=false;return;}var m=main();if(!m||!logge
 try{var q=new URLSearchParams(location.search).get('contact');if(q)addC(q);}catch(e){}
 setInterval(ensure,800);ensure();
 }catch(e){}})();
+
+/* ── 결제 버튼 누를 때 화면의 이메일·휴대폰 기억 (미리 채워진 값도) (2026-12-07) ── */
+(function(){try{function norm(v){v=(v||'').trim();if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return v.toLowerCase();var p=v.replace(/[\s-]/g,'');if(/^01[016789]\d{7,8}$/.test(p))return p;return '';}function save(){if(/\/library/.test(location.pathname))return;var ins=document.querySelectorAll('input');var c;try{c=JSON.parse(localStorage.getItem('bkb_contacts')||'[]');if(!Array.isArray(c))c=[];}catch(e){c=[];}var ch=false;for(var i=0;i<ins.length;i++){if(ins[i].type==='password')continue;var v=norm(ins[i].value);if(v){c=c.filter(function(x){return x!==v;});c.unshift(v);ch=true;}}if(ch){try{localStorage.setItem('bkb_contacts',JSON.stringify(c.slice(0,5)));}catch(e){}}}document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button,a,[role=button],input[type=submit]');if(b)save();},true);document.addEventListener('submit',save,true);window.addEventListener('pagehide',save);}catch(e){}})();
