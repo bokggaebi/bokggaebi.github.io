@@ -1357,8 +1357,8 @@ setInterval(ensure,800);ensure();
     var vs = document.querySelectorAll('main video');
     for (var k = 0; k < vs.length; k++) {
       var v = vs[k];
-      if (intro && !v.__bkbOp) { v.style.objectPosition = '50% 100%'; v.__bkbOp = 1; }
-      else if (!intro && v.__bkbOp) { v.style.objectPosition = ''; v.__bkbOp = 0; }
+      var op = (intro && getComputedStyle(v).objectFit === 'cover') ? '50% 100%' : ''; /* 검은 여백으로 보여 주는 키 큰 화면(contain)은 그대로 */
+      if (v.style.objectPosition !== op) v.style.objectPosition = op;
     }
   }
   run(); setInterval(run, 500);
