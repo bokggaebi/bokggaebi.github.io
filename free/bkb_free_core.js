@@ -1365,7 +1365,8 @@ setInterval(ensure,800);ensure();
       var target = s.__bkbBase - (intro ? 16 : 0);
       var fit = getComputedStyle(media).objectFit;
       var btn = null, bs = bar.querySelectorAll('button'), ba = 0;
-      for (var k = 0; k < bs.length; k++) { var rr = bs[k].getBoundingClientRect(); if (rr.width * rr.height > ba) { ba = rr.width * rr.height; btn = bs[k]; } }
+      var bmax = -1; /* 맨 아래 줄 버튼(다음으로·시작하기) — 선택지 버튼은 제외 */
+      for (var k = 0; k < bs.length; k++) { var rr = bs[k].getBoundingClientRect(); if (rr.height && Math.round(rr.bottom) > bmax + 2) { bmax = Math.round(rr.bottom); ba = 0; } if (rr.height && Math.round(rr.bottom) >= bmax - 2 && rr.width * rr.height > ba) { ba = rr.width * rr.height; btn = bs[k]; } }
       if (fit === 'contain' && btn) {
         var r = s.getBoundingClientRect(), bb = btn.getBoundingClientRect();
         var nw = media.videoWidth || media.naturalWidth || 720, nh = media.videoHeight || media.naturalHeight || 1280;
