@@ -1292,3 +1292,46 @@ setInterval(ensure,800);ensure();
     setTimeout(function () { released = true; if (ordN() === null) show(document.getElementById('bkb-packnew')); }, 6000);
   } catch (e) {}
 })();
+
+/* 신년사주 12월 한정 특가 띠 — 시작 화면(시작하기 버튼 위) + 결제 화면(제목 아래). 2027-01-01 0시(한국 시간)부터 자동으로 안 보임 */
+(function () { try {
+  if (window.__bkbNyBand) return; window.__bkbNyBand = 1;
+  var PID = 'cmvhqug0z000508l8wp4ebadw';
+  var END = Date.UTC(2026, 11, 31, 15, 0, 0); /* = 2027-01-01 00:00 KST */
+  var HTML = '<span style="margin-right:6px">⏰ 12월 31일까지 한정 특가</span>' +
+    '<s style="opacity:.75;font-weight:400;margin-right:5px">83,000원</s>' +
+    '<b style="color:#ffe14d;margin-right:4px">64%</b><b style="font-size:15px">29,900원</b>';
+  var CSS = 'box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;white-space:nowrap;' +
+    'height:38px;padding:0 12px;border-radius:10px;background:linear-gradient(90deg,#c8102e,#ff4b2b);color:#fff;' +
+    'font-size:13px;font-weight:600;letter-spacing:-.02em;box-shadow:0 4px 14px rgba(200,16,46,.35);pointer-events:none;';
+  function rm(id) { var e = document.getElementById(id); if (e) e.remove(); }
+  function make(id, extra) { var d = document.createElement('div'); d.id = id; d.style.cssText = CSS + extra; d.innerHTML = HTML; return d; }
+  function run() {
+    var on = location.pathname.indexOf('/f/' + PID) > -1 && Date.now() < END;
+    var step = (location.search.match(/[?&]step=([^&]+)/) || [])[1] || '';
+    /* 시작 화면 */
+    var btn = null;
+    if (on && (step === 'step_intro' || step === '')) {
+      var bs = document.querySelectorAll('main button');
+      for (var i = 0; i < bs.length; i++) { if ((bs[i].textContent || '').trim() === '시작하기') { btn = bs[i]; break; } }
+    }
+    if (btn) {
+      var r = btn.getBoundingClientRect(), m = document.querySelector('main'), mr = m ? m.getBoundingClientRect() : { left: 0, width: innerWidth };
+      var a = document.getElementById('bkb-nyband-a');
+      if (!a) { a = make('bkb-nyband-a', 'position:fixed;z-index:50;'); document.body.appendChild(a); }
+      a.style.left = (mr.left + 16) + 'px'; a.style.width = (mr.width - 32) + 'px'; a.style.top = (r.top - 48) + 'px';
+    } else rm('bkb-nyband-a');
+    /* 결제 화면 */
+    var hd = null;
+    if (on && step === 'step_outro') {
+      var hs = document.querySelectorAll('main header');
+      for (var j = 0; j < hs.length; j++) { if ((hs[j].textContent || '').indexOf('결제하기') > -1) { hd = hs[j]; break; } }
+      if (hd && (document.querySelector('main') || document.body).textContent.indexOf('29,900원') < 0) hd = null; /* 가격이 29,900원이 아니면 띠를 안 보임 */
+    }
+    if (hd) {
+      var b = document.getElementById('bkb-nyband-b');
+      if (!b || b.previousElementSibling !== hd) { rm('bkb-nyband-b'); b = make('bkb-nyband-b', 'margin:12px 20px 0;'); hd.parentNode.insertBefore(b, hd.nextSibling); }
+    } else rm('bkb-nyband-b');
+  }
+  run(); setInterval(run, 500);
+} catch (e) {} })();
