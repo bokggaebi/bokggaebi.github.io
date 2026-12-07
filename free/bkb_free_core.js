@@ -1259,3 +1259,36 @@ setInterval(ensure,800);ensure();
 
 /* ── 보관함 찾기 문구: 휴대폰 빼고 이메일만 (결제 화면에 휴대폰 칸 없음, 2026-12-07) ── */
 (function(){try{function fix(){if(!/\/library/.test(location.pathname))return;var m=document.querySelector('main');if(!m)return;var els=m.querySelectorAll('h1,h2,h3,p,span,label,div');for(var i=0;i<els.length;i++){var e=els[i];if(e.children.length)continue;var t=(e.textContent||'').trim();if(t==='이메일·휴대폰으로 리포트 찾기')e.textContent='이메일로 리포트 찾기';else if(t==='이메일 또는 휴대폰 번호')e.textContent='결제할 때 입력한 이메일';}var ins=m.querySelectorAll('input:not(.bkb-x)');for(var j=0;j<ins.length;j++){var p=ins[j].getAttribute('placeholder')||'';if(/휴대폰|전화번호/.test(p))ins[j].setAttribute('placeholder','결제할 때 입력한 이메일');}}setInterval(fix,800);fix();}catch(e){}})();
+
+/* ── 이미 결제 기록이 있는 회원이 다른 앱 안 브라우저(페이스북·인스타 등)에서 다시 로그인해도 "쿠폰팩이 주머니에 들어왔어요" 팝업 다시 띄우지 않기 (2026-12-07) ── */
+(function () {
+  try {
+    if (window.__bkbPnOrd) return; window.__bkbPnOrd = 1;
+    var released = false;
+    function ordN() { try { var o = JSON.parse(sessionStorage.getItem('bkb_ord') || 'null'); return (o && typeof o.n === 'number') ? o.n : null; } catch (e) { return null; } }
+    function isMember() {
+      var s = document.querySelectorAll('script');
+      for (var i = 0; i < s.length; i++) {
+        var t = s[i].textContent || '';
+        if (t.indexOf('currentMember') < 0) continue;
+        if (/currentMember\\*"\s*:\s*\{/.test(t)) return true;
+        if (/currentMember\\*"\s*:\s*null/.test(t)) return false;
+      }
+      return null;
+    }
+    function show(el) { if (el && el.__bkbHold) { el.style.visibility = ''; el.__bkbHold = 0; } }
+    function run() {
+      var el = document.getElementById('bkb-packnew');
+      if (isMember() !== true) { show(el); return; }
+      var n = ordN();
+      if (n === null) { if (el && !released && !el.__bkbHold) { el.__bkbHold = 1; el.style.visibility = 'hidden'; } return; }
+      if (n >= 1) { try { localStorage.removeItem('bkb_pack_new'); } catch (e) {} if (el) el.remove(); }
+      else show(el);
+    }
+    run();
+    new MutationObserver(function () { if (document.getElementById('bkb-packnew')) run(); })
+      .observe(document.documentElement, { childList: true, subtree: true });
+    setInterval(run, 500);
+    setTimeout(function () { released = true; if (ordN() === null) show(document.getElementById('bkb-packnew')); }, 6000);
+  } catch (e) {}
+})();
