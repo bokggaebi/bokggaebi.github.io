@@ -1339,27 +1339,53 @@ setInterval(ensure,800);ensure();
   run(); setInterval(run, 500);
 } catch (e) {} })();
 
-/* 상품 첫 화면(step_intro) '시작하기' 버튼을 조금 내림 — 타이탄 기본은 다른 화면보다 높게 떠 있어 영상 자막과 겹침. 원래 아래 여백에서 16px만 줄임 (모든 상품 공통) */
+/* 진행 화면 버튼·영상 위치 정리 (2026-12-07, __bkbIntroBtn 교체)
+   ① 접은 폴더블처럼 세로로 긴 화면: 다음 단계로 넘어갈 때 잠깐 뜨는 정지 그림도 영상처럼 다 보이게(contain) — 커졌다 작아지는 현상 없앰
+   ② 세로로 긴 화면에서 영상·그림 아래에 검은 여백이 생기면 버튼을 영상 바로 아래로 올림 (펼친 폴더블·일반 폰은 그대로)
+   ③ 첫 화면 '시작하기' 버튼 16px 내림은 주소가 아니라 첫 화면 자체에 붙여, 다음 단계로 넘어가는 동안 버튼이 튀지 않게 */
 (function () { try {
   if (window.__bkbIntroBtn) return; window.__bkbIntroBtn = 1;
+  var st = document.createElement('style');
+  st.textContent = '@media (max-width: 350px), (max-aspect-ratio: 1/2){html.bkb-fpage main section > img.object-cover{object-fit:contain!important}}';
+  (document.head || document.documentElement).appendChild(st);
+  var queued = false;
   function run() {
-    var step = (location.search.match(/[?&]step=([^&]+)/) || [])[1] || '';
-    var intro = location.pathname.indexOf('/f/') > -1 && (step === '' || step === 'step_intro');
+    queued = false;
+    if (location.pathname.indexOf('/f/') < 0) return;
     var ss = document.querySelectorAll('main section');
     for (var i = 0; i < ss.length; i++) {
-      var s = ss[i], want = intro && s.classList.contains('bg-black') && s.classList.contains('pb-10') && !!s.querySelector('button');
-      if (want && !s.__bkbPb) {
-        var pb = parseFloat(getComputedStyle(s).paddingBottom) || 0;
-        if (pb >= 30) { s.style.setProperty('padding-bottom', (pb - 16) + 'px', 'important'); s.__bkbPb = 1; }
-      } else if (!want && s.__bkbPb) { s.style.removeProperty('padding-bottom'); s.__bkbPb = 0; }
-    }
-    /* 화면이 영상보다 짧아 위아래가 잘릴 때 아래쪽(자막)은 남기고 위쪽(하늘)만 잘리게 */
-    var vs = document.querySelectorAll('main video');
-    for (var k = 0; k < vs.length; k++) {
-      var v = vs[k];
-      var op = (intro && getComputedStyle(v).objectFit === 'cover') ? '50% 100%' : ''; /* 검은 여백으로 보여 주는 키 큰 화면(contain)은 그대로 */
-      if (v.style.objectPosition !== op) v.style.objectPosition = op;
+      var s = ss[i];
+      var media = s.querySelector(':scope > video.object-cover, :scope > img.z-0.object-cover');
+      var bar = null; /* 버튼이 든 맨 아래 칸 (첫 화면 z-20, 다른 단계 z-10) */
+      for (var c = s.children.length - 1; c >= 0; c--) { var ch = s.children[c]; if (ch.tagName === 'DIV' && ch.classList.contains('relative') && ch.querySelector('button')) { bar = ch; break; } }
+      if (!media || !bar) { if (s.__bkbPb) { s.style.removeProperty('padding-bottom'); s.__bkbPb = 0; } continue; }
+      var intro = s.classList.contains('bg-black') && s.classList.contains('pb-10');
+      if (s.__bkbCls !== s.className) { if (s.__bkbPb) s.style.removeProperty('padding-bottom'); s.__bkbPb = 0; s.__bkbCls = s.className; }
+      if (!s.__bkbPb) s.__bkbBase = parseFloat(getComputedStyle(s).paddingBottom) || 0;
+      var target = s.__bkbBase - (intro ? 16 : 0);
+      var fit = getComputedStyle(media).objectFit;
+      var btn = null, bs = bar.querySelectorAll('button'), ba = 0;
+      for (var k = 0; k < bs.length; k++) { var rr = bs[k].getBoundingClientRect(); if (rr.width * rr.height > ba) { ba = rr.width * rr.height; btn = bs[k]; } }
+      if (fit === 'contain' && btn) {
+        var r = s.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+        var nw = media.videoWidth || media.naturalWidth || 720, nh = media.videoHeight || media.naturalHeight || 1280;
+        var dh = Math.min(r.height, r.width * nh / nw);
+        var contentBottom = r.top + (r.height + dh) / 2;
+        var cur = parseFloat(getComputedStyle(s).paddingBottom) || 0;
+        var need = cur + (bb.bottom - (contentBottom + 10 + bb.height));
+        if (need > target) target = need;
+      }
+      target = Math.round(target);
+      if (s.__bkbPb !== target + 1) { s.style.setProperty('padding-bottom', target + 'px', 'important'); s.__bkbPb = target + 1; }
+      if (media.tagName === 'VIDEO') {
+        var op = (intro && fit === 'cover') ? '50% 100%' : '';
+        if (media.style.objectPosition !== op) media.style.objectPosition = op;
+      }
     }
   }
-  run(); setInterval(run, 500);
+  function q() { if (!queued) { queued = true; requestAnimationFrame(run); } }
+  run();
+  new MutationObserver(q).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', q); document.addEventListener('loadedmetadata', q, true); document.addEventListener('load', q, true);
+  setInterval(run, 500);
 } catch (e) {} })();
