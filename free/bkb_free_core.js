@@ -1322,7 +1322,7 @@ setInterval(ensure,800);ensure();
       var r = btn.getBoundingClientRect(), m = document.querySelector('main'), mr = m ? m.getBoundingClientRect() : { left: 0, width: innerWidth };
       var a = document.getElementById('bkb-nyband-a');
       if (!a) { a = make('bkb-nyband-a', 'position:fixed;z-index:50;top:14px;height:34px;padding:0 10px;border-radius:9px;font-size:12.5px;letter-spacing:-.03em;', HTML_S); document.body.appendChild(a); }
-      a.style.left = (mr.left + 12) + 'px'; a.style.width = (mr.width - 72) + 'px';
+      a.style.left = (mr.left + 12) + 'px'; /* 폭은 글자 길이에 맞춤 */
     } else rm('bkb-nyband-a');
     /* 결제 화면 */
     var hd = null;
@@ -1335,6 +1335,31 @@ setInterval(ensure,800);ensure();
       var b = document.getElementById('bkb-nyband-b');
       if (!b || b.previousElementSibling !== hd) { rm('bkb-nyband-b'); b = make('bkb-nyband-b', 'margin:12px 20px 0;'); hd.parentNode.insertBefore(b, hd.nextSibling); }
     } else rm('bkb-nyband-b');
+  }
+  run(); setInterval(run, 500);
+} catch (e) {} })();
+
+/* 상품 첫 화면(step_intro) '시작하기' 버튼을 조금 내림 — 타이탄 기본은 다른 화면보다 높게 떠 있어 영상 자막과 겹침. 원래 아래 여백에서 16px만 줄임 (모든 상품 공통) */
+(function () { try {
+  if (window.__bkbIntroBtn) return; window.__bkbIntroBtn = 1;
+  function run() {
+    var step = (location.search.match(/[?&]step=([^&]+)/) || [])[1] || '';
+    var intro = location.pathname.indexOf('/f/') > -1 && (step === '' || step === 'step_intro');
+    var ss = document.querySelectorAll('main section');
+    for (var i = 0; i < ss.length; i++) {
+      var s = ss[i], want = intro && s.classList.contains('bg-black') && s.classList.contains('pb-10') && !!s.querySelector('button');
+      if (want && !s.__bkbPb) {
+        var pb = parseFloat(getComputedStyle(s).paddingBottom) || 0;
+        if (pb >= 30) { s.style.setProperty('padding-bottom', (pb - 16) + 'px', 'important'); s.__bkbPb = 1; }
+      } else if (!want && s.__bkbPb) { s.style.removeProperty('padding-bottom'); s.__bkbPb = 0; }
+    }
+    /* 화면이 영상보다 짧아 위아래가 잘릴 때 아래쪽(자막)은 남기고 위쪽(하늘)만 잘리게 */
+    var vs = document.querySelectorAll('main video');
+    for (var k = 0; k < vs.length; k++) {
+      var v = vs[k];
+      if (intro && !v.__bkbOp) { v.style.objectPosition = '50% 100%'; v.__bkbOp = 1; }
+      else if (!intro && v.__bkbOp) { v.style.objectPosition = ''; v.__bkbOp = 0; }
+    }
   }
   run(); setInterval(run, 500);
 } catch (e) {} })();
