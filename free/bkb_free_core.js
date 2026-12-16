@@ -1299,15 +1299,15 @@ setInterval(ensure,800);ensure();
   var PID = 'cmvhqug0z000508l8wp4ebadw';
   var END = Date.UTC(2026, 11, 31, 15, 0, 0); /* = 2027-01-01 00:00 KST */
   var HTML = '<span style="margin-right:6px">⏰ 12월 31일까지 한정 특가</span>' +
-    '<s style="opacity:.75;font-weight:400;margin-right:5px">83,000원</s>' +
-    '<b style="color:#ffe14d;margin-right:4px">64%</b><b style="font-size:15px">29,900원</b>';
+    '<s style="opacity:.75;font-weight:400;margin-right:5px">75,000원</s>' +
+    '<b style="color:#ffe14d;margin-right:4px">64%</b><b style="font-size:15px">26,900원</b>';
   var CSS = 'box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;white-space:nowrap;' +
     'height:38px;padding:0 12px;border-radius:10px;background:linear-gradient(90deg,#c8102e,#ff4b2b);color:#fff;' +
     'font-size:13px;font-weight:600;letter-spacing:-.02em;box-shadow:0 4px 14px rgba(200,16,46,.35);pointer-events:none;';
   function rm(id) { var e = document.getElementById(id); if (e) e.remove(); }
   var HTML_S = '<span style="margin-right:5px">⏰ 12월 한정 특가</span>' +
-    '<s style="opacity:.75;font-weight:400;margin-right:4px">83,000원</s>' +
-    '<b style="color:#ffe14d;margin-right:3px">64%</b><b style="font-size:14px">29,900원</b>';
+    '<s style="opacity:.75;font-weight:400;margin-right:4px">75,000원</s>' +
+    '<b style="color:#ffe14d;margin-right:3px">64%</b><b style="font-size:14px">26,900원</b>';
   function make(id, extra, html) { var d = document.createElement('div'); d.id = id; d.style.cssText = CSS + extra; d.innerHTML = html || HTML; return d; }
   function run() {
     var on = location.pathname.indexOf('/f/' + PID) > -1 && Date.now() < END;
@@ -1329,7 +1329,7 @@ setInterval(ensure,800);ensure();
     if (on && step === 'step_outro') {
       var hs = document.querySelectorAll('main header');
       for (var j = 0; j < hs.length; j++) { if ((hs[j].textContent || '').indexOf('결제하기') > -1) { hd = hs[j]; break; } }
-      if (hd && (document.querySelector('main') || document.body).textContent.indexOf('29,900원') < 0) hd = null; /* 가격이 29,900원이 아니면 띠를 안 보임 */
+      if (hd && (document.querySelector('main') || document.body).textContent.indexOf('26,900원') < 0) hd = null; /* 가격이 26,900원이 아니면 띠를 안 보임 */
     }
     if (hd) {
       var b = document.getElementById('bkb-nyband-b');
