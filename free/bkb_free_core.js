@@ -1390,3 +1390,6 @@ setInterval(ensure,800);ensure();
   addEventListener('resize', q); document.addEventListener('loadedmetadata', q, true); document.addEventListener('load', q, true);
   setInterval(run, 500);
 } catch (e) {} })();
+
+/* ── 결제 화면 동의 문구: 한 줄로 보이게 글자 14→11px (2026-12-25) — 지우면 원래 크기 ── */
+(function () { try { if (window.__bkbConsentSize) return; window.__bkbConsentSize = 1; var s = document.createElement('style'); s.textContent = 'p[data-bkb-consent-line]{font-size:11px!important;letter-spacing:-.02em!important}'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
