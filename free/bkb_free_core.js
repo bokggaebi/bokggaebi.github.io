@@ -1393,3 +1393,4 @@ setInterval(ensure,800);ensure();
 
 /* ── 결제 화면 동의 문구: 한 줄로 보이게 글자 14→11.13px (2026-12-25) — 지우면 원래 크기 ── */
 (function () { try { if (window.__bkbConsentSize) return; window.__bkbConsentSize = 1; var s = document.createElement('style'); s.textContent = 'p[data-bkb-consent-line]{font-size:11.13px!important;letter-spacing:-.02em!important}'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verification'; bkbNv.content = 'b96e2c3e62945921560c5682ae753f172cda0b5b'; document.head.appendChild(bkbNv); } catch (e) {}
