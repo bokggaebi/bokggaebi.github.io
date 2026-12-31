@@ -1547,7 +1547,7 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     var price = parseInt(fe.textContent.replace(/\D/g, ''), 10) || 0, isM = member(), I = isM ? pack() : null, box = document.getElementById('bkb-p2');
     var sec = fe.closest('section') || fe.parentElement.parentElement, ok = /쿠폰 할인/.test(sec.textContent || '');
     var html = '';
-    if (!isM) html = '<div class="x">🎁 회원가입하면 추가 혜택이 있어요</div><div class="t"><div><div class="h"><b>쿠폰 2장</b> 바로 드려요</div><div class="s">가입한 날부터 7일 동안</div></div><a class="k" href="/auth/kakao/start?next=' + encodeURIComponent(location.pathname + location.search) + '">' + KAKAO + '카카오 3초 가입</a></div><div class="c"><div>이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div></div>';
+    if (!isM) html = '<div class="x">🎁 회원가입하면 추가 혜택이 있어요</div><div class="t"><div><div class="h">가입 혜택 <b>쿠폰 2장</b></div><div class="s">가입한 날부터 7일 동안</div></div><a class="k" href="/auth/kakao/start?next=' + encodeURIComponent(location.pathname + location.search) + '">' + KAKAO + '카카오 3초 가입</a></div><div class="c"><div>이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div></div>';
     else if (I) html = '<div class="x">🎁 회원 혜택을 받고 있어요</div><div class="t"><div><div class="h">내 <b>쿠폰 ' + (I.second ? 1 : 2) + '장</b></div><div class="s">' + I.until + '</div></div><span class="k d">✓ 카카오 가입 완료</span></div><div class="c">' + (I.second
       ? '<div class="use">첫 풀이 <b>사용 완료</b></div><div class="' + (ok ? 'on' : '') + '">' + (ok ? '✓ ' : '') + '이번 풀이 <b>−2,000원</b></div>'
       : '<div class="' + (ok ? 'on' : '') + '">' + (ok ? '✓ ' : '') + '이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div>') + '</div>';
