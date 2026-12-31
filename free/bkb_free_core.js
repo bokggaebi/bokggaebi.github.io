@@ -1442,5 +1442,5 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
 /* 팝업 그림의 설명 글(화면 읽어 주는 기능용)을 되돌린 가격에 맞춤 (2026-12-31) */
 (function () { try {
   var M = { 'ny_open_pop.jpg': '새해맞이 오픈 이벤트 전 품목 58% 할인', 'ny_dec_pop.jpg': '2027 신년사주 신년 특가 26,900원' }, n = 0;
-  var iv = setInterval(function () { var p = document.getElementById('bkb-pop'); if (p) { var a = p.querySelectorAll('img'); for (var i = 0; i < a.length; i++) for (var k in M) if ((a[i].src || '').indexOf(k) > -1 && a[i].alt !== M[k]) a[i].alt = M[k]; } if (++n > 60) clearInterval(iv); }, 500);
+  var iv = setInterval(function () { var p = document.getElementById('bkb-pop'); if (p) { var a = p.querySelectorAll('img'); for (var i = 0; i < a.length; i++) { if ((a[i].alt || '').indexOf('14,900') > -1) a[i].alt = M['ny_open_pop.jpg']; if ((a[i].alt || '').indexOf('18,900') > -1) a[i].alt = M['ny_dec_pop.jpg']; } } if (++n > 60) clearInterval(iv); }, 500);
 } catch (e) {} })();
