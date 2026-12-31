@@ -8,7 +8,7 @@
   var st = document.createElement('style'); st.id = 'bkb-pay2-css';
   st.textContent = '#bkbg-ban,#bkbg-box,#bkbm-box,#bkbp-pre,#bkb-timer,section[data-bkb-cs]{display:none!important}'
     + 'img[data-bkb-hero]{height:auto!important;aspect-ratio:2.09/1;object-fit:cover!important;object-position:50% 58%}'
-    + '#bkb-p2{margin-top:14px!important;padding:12px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:14px}'
+    + '#bkb-p2{margin-top:-14px!important;padding:12px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:14px}'
     + '#bkb-p2 .t{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:41px}'
     + '#bkb-p2 .h{font-size:15px;font-weight:800;color:#222;white-space:nowrap}#bkb-p2 .h b{color:#e0245e}'
     + '#bkb-p2 .s{font-size:12px;color:#777;margin-top:2px;white-space:nowrap}'
@@ -37,14 +37,16 @@
   }
   function won(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
   function finalEl() { return document.querySelector('main [data-testid="payment-card-final"]'); }
+  /* 쿠폰이 적용되면 타이탄이 코드 칸을 '적용된 쿠폰' 칸으로 바꾸므로 제목으로도 찾음 */
+  function csec() { var c = document.querySelector('main input[placeholder="할인 쿠폰 코드"]'); if (c) return c.closest('section'); var h = document.querySelectorAll('main section h2'); for (var i = 0; i < h.length; i++) if ((h[i].textContent || '').trim() === '할인 쿠폰') return h[i].closest('section'); return null; }
   function set(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   var need = 0;
   function tip(em, msg) { var t = document.getElementById('bkb-need'); if (!msg) { if (t) t.remove(); em.removeAttribute('data-bkb-need'); return; } if (!t) { t = document.createElement('p'); t.id = 'bkb-need'; t.setAttribute('role', 'alert'); em.parentElement.insertBefore(t, em.nextSibling); } if (t.textContent !== msg) t.textContent = msg; set(em, 'data-bkb-need', '1'); }
   function run() {
     if (location.pathname.indexOf('/f/') !== 0 || !/[?&]step=step_outro/.test(location.search)) { need = 0; return; }
-    var em = document.querySelector('main input[placeholder="name@example.com"]'), ci = document.querySelector('main input[placeholder="할인 쿠폰 코드"]'), fe = finalEl();
-    if (!em || !ci || !fe) return;
-    var es = em.closest('section'), cs = ci.closest('section'), p = es && es.parentElement, bt = document.querySelector('main button[data-bkb-pay]');
+    var em = document.querySelector('main input[placeholder="name@example.com"]'), cs = csec(), fe = finalEl();
+    if (!em || !cs || !fe) return;
+    var es = em.closest('section'), p = es && es.parentElement, bt = document.querySelector('main button[data-bkb-pay]');
     if (!es || !cs || es === cs || !p) return;
     if (!bt) { var bs = p.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) if ((bs[i].textContent || '').trim() === '일반 결제') bt = bs[i]; }
     set(cs, 'data-bkb-cs', '1');
