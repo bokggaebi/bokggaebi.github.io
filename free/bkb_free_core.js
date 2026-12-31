@@ -1569,7 +1569,7 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     if (!good && bt.disabled) {
       if (!gb || gb.parentElement !== bt.parentElement) { if (gb) gb.remove(); gb = document.createElement('button'); gb.type = 'button'; gb.id = 'bkb-paygo'; gb.className = bt.className; gb.style.cssText = bt.style.cssText; bt.parentElement.insertBefore(gb, bt.nextSibling);
         gb.addEventListener('click', function () { need = 1; run(); var e = document.querySelector('main input[placeholder="name@example.com"]'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); } }); }
-      if (gb.textContent !== label) gb.textContent = label; if (gb.style.display) gb.style.display = ''; set(bt, 'data-bkb-off', '1');
+      if (gb.textContent !== label) gb.textContent = label; if (gb.className !== bt.className) gb.className = bt.className; if (gb.style.cssText !== bt.style.cssText) gb.style.cssText = bt.style.cssText; /* 화면 아래 고정 모양은 늦게 붙으므로 매번 맞춤 */ set(bt, 'data-bkb-off', '1');
     } else { if (gb) gb.remove(); bt.removeAttribute('data-bkb-off'); }
   }
   var q = 0; function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 60); }
