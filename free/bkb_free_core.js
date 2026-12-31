@@ -443,7 +443,7 @@
     if (m === null && tries++ < 5) { setTimeout(check, 500); return; }
     if (m !== true) return;                       // 아직 로그인 전이면 그대로 둠
     del();
-    if (location.pathname === '/' && location.pathname + location.search !== r.u) location.replace(r.u);
+    if (location.pathname === '/' && location.pathname + location.search !== r.u) { window.__bkbGoing = 1; location.replace(r.u); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check); else check();
 })();
@@ -1477,7 +1477,7 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     var g = +(localStorage.getItem(K) || 0); if (!g) { done = 1; return; }
     if (Date.now() - g > 6e5 || localStorage.getItem('bkb_email')) { done = 1; localStorage.removeItem(K); return; }
     var p = location.pathname; if (p !== '/' && p.indexOf('/f/') !== 0) return;
-    if (p === '/' && Date.now() - t0 < 1500) return; /* 결제 화면으로 되돌아가는 동작이 먼저 */
+    if (window.__bkbGoing) return; if (p === '/' && localStorage.getItem('bkb_ret') && Date.now() - t0 < 1500) return; /* 결제 화면으로 되돌아가는 동작이 있으면 그게 먼저, 없으면 바로 */
     done = 1; localStorage.removeItem(K);
     location.replace('https://free.bokggaebi.com/mchk?r=' + encodeURIComponent(p + location.search));
   } catch (e) {} }
