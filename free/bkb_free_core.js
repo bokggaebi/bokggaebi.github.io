@@ -1494,6 +1494,8 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
   st.textContent = '#bkbg-ban,#bkbg-box,#bkbm-box,#bkbp-pre,#bkb-timer,section[data-bkb-cs]{display:none!important}'
     + 'img[data-bkb-hero]{height:auto!important;aspect-ratio:2.09/1;object-fit:cover!important;object-position:50% 58%}'
     + '#bkb-p2{margin-top:-14px!important;padding:12px;background:#faf5ec;border:1px solid #ecd9b4;border-radius:14px}'
+    + '#bkb-p2 .x{font-size:15px;font-weight:800;color:#e0245e;margin:0 0 6px;line-height:1.35;white-space:nowrap}'
+    + 'input[data-bkb-need2]{border-color:#e0245e!important;box-shadow:0 0 0 3px rgba(224,36,94,.18)!important}p[data-bkb-ed][data-bkb-red]{color:#e0245e!important}'
     + '#bkb-p2 .t{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:41px}'
     + '#bkb-p2 .h{font-size:15px;font-weight:800;color:#222;white-space:nowrap}#bkb-p2 .h b{color:#e0245e}'
     + '#bkb-p2 .s{font-size:12px;color:#777;margin-top:2px;white-space:nowrap}'
@@ -1545,8 +1547,8 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     var price = parseInt(fe.textContent.replace(/\D/g, ''), 10) || 0, isM = member(), I = isM ? pack() : null, box = document.getElementById('bkb-p2');
     var sec = fe.closest('section') || fe.parentElement.parentElement, ok = /쿠폰 할인/.test(sec.textContent || '');
     var html = '';
-    if (!isM) html = '<div class="t"><div><div class="h">가입하면 <b>쿠폰 2장</b></div><div class="s">가입한 날부터 7일 동안</div></div><a class="k" href="/auth/kakao/start?next=' + encodeURIComponent(location.pathname + location.search) + '">' + KAKAO + '카카오 3초 가입</a></div><div class="c"><div>이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div></div>';
-    else if (I) html = '<div class="t"><div><div class="h">내 <b>쿠폰 ' + (I.second ? 1 : 2) + '장</b></div><div class="s">' + I.until + '</div></div><span class="k d">✓ 카카오 가입 완료</span></div><div class="c">' + (I.second
+    if (!isM) html = '<div class="x">🎁 회원가입하면 추가 혜택이 있어요</div><div class="t"><div><div class="h"><b>쿠폰 2장</b> 바로 드려요</div><div class="s">가입한 날부터 7일 동안</div></div><a class="k" href="/auth/kakao/start?next=' + encodeURIComponent(location.pathname + location.search) + '">' + KAKAO + '카카오 3초 가입</a></div><div class="c"><div>이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div></div>';
+    else if (I) html = '<div class="x">🎁 회원 혜택을 받고 있어요</div><div class="t"><div><div class="h">내 <b>쿠폰 ' + (I.second ? 1 : 2) + '장</b></div><div class="s">' + I.until + '</div></div><span class="k d">✓ 카카오 가입 완료</span></div><div class="c">' + (I.second
       ? '<div class="use">첫 풀이 <b>사용 완료</b></div><div class="' + (ok ? 'on' : '') + '">' + (ok ? '✓ ' : '') + '이번 풀이 <b>−2,000원</b></div>'
       : '<div class="' + (ok ? 'on' : '') + '">' + (ok ? '✓ ' : '') + '이번 풀이 <b>−3,000원</b></div><div>다음 풀이 <b>−2,000원</b></div>') + '</div>';
     if (!html) { if (box) box.remove(); }
@@ -1557,7 +1559,9 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     }
     /* 결제 버튼 */
     var v = em.value.trim(), good = RE.test(v);
-    if (good) { need = 0; tip(em, ''); } else if (need) tip(em, v ? '이메일 주소를 다시 확인해 주세요' : '결과지 받으실 이메일을 입력해 주세요');
+    /* 비었을 때는 글을 더 띄우지 않고 칸과 위 설명만 빨갛게 (같은 말 중복 방지), 주소가 틀렸을 때만 안내 */
+    if (good) need = 0; tip(em, need && v && !good ? '이메일 주소를 다시 확인해 주세요' : '');
+    if (need) { set(em, 'data-bkb-need2', '1'); if (d) set(d, 'data-bkb-red', '1'); } else { em.removeAttribute('data-bkb-need2'); if (d) d.removeAttribute('data-bkb-red'); }
     if (!bt) return;
     var label = (!good && I && !ok && price > I.amt) ? '쿠폰가 ' + won(price - I.amt) + ' 결제하기' : won(price) + ' 결제하기';
     set(bt, 'data-bkb-l', label);
