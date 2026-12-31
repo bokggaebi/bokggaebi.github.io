@@ -1444,3 +1444,17 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
   var M = { 'ny_open_pop.jpg': '새해맞이 오픈 이벤트 전 품목 58% 할인', 'ny_dec_pop.jpg': '2027 신년사주 신년 특가 26,900원' }, n = 0;
   var iv = setInterval(function () { var p = document.getElementById('bkb-pop'); if (p) { var a = p.querySelectorAll('img'); for (var i = 0; i < a.length; i++) { if ((a[i].alt || '').indexOf('14,900') > -1) a[i].alt = M['ny_open_pop.jpg']; if ((a[i].alt || '').indexOf('18,900') > -1) a[i].alt = M['ny_dec_pop.jpg']; } } if (++n > 60) clearInterval(iv); }, 500);
 } catch (e) {} })();
+
+/* 첫 화면 팝업 첫 장: 손님 기기에 저장된 옛 그림(bkb-pop-v1)을 새 그림으로 한 번 교체 — 그림을 또 바꾸면 아래 VER만 바꾸면 됨 (2026-12-31) */
+(function () { try {
+  var VER = '1231', U = 'https://bokggaebi.github.io/free/ny_open_pop.jpg', K = 'bkb_pop_ver';
+  if (localStorage.getItem(K) === VER) return;
+  if (window.caches) caches.open('bkb-pop-v1').then(function (c) {
+    return fetch(U + '?v=' + VER, { cache: 'reload' }).then(function (r) { if (!r.ok) return; return c.put(U, r).then(function () { localStorage.setItem(K, VER); }); });
+  }).catch(function () {});
+  var n = 0, iv = setInterval(function () {
+    var a = document.querySelectorAll('#bkb-pop img');
+    for (var i = 0; i < a.length; i++) if (/^blob:/.test(a[i].src) && /전 품목/.test(a[i].alt || '')) a[i].src = U + '?v=' + VER;
+    if (++n > 100) clearInterval(iv);
+  }, 100);
+} catch (e) {} })();
