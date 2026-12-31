@@ -1394,3 +1394,24 @@ setInterval(ensure,800);ensure();
 /* ── 결제 화면 동의 문구: 한 줄로 보이게 글자 14→11.13px (2026-12-25) — 지우면 원래 크기 ── */
 (function () { try { if (window.__bkbConsentSize) return; window.__bkbConsentSize = 1; var s = document.createElement('style'); s.textContent = 'p[data-bkb-consent-line]{font-size:11.13px!important;letter-spacing:-.02em!important}'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
 try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verification'; bkbNv.content = 'b96e2c3e62945921560c5682ae753f172cda0b5b'; document.head.appendChild(bkbNv); } catch (e) {}
+
+/* ── 결제 화면 '뒤로' 복귀 때 결제 버튼 꺼짐 고침 (2026-12-30) ──
+   카카오 로그인·다른 페이지에 갔다가 '뒤로'로 오면 동의 체크가 겉으로만 체크되고 사이트 안쪽 값은 풀려 결제 버튼이 안 켜짐.
+   동의 칸이 한 줄 문구로 바뀐 결제 화면에서, 겉과 속이 어긋났을 때만 '전체 동의'를 다시 맞춤. 지우면 원래대로 ── */
+(function () { try {
+  if (window.__bkbAgreeSync) return; window.__bkbAgreeSync = 1;
+  var tries = 0, lastEl = null;
+  function inner(el) { for (var k in el) if (k.indexOf('__reactProps$') === 0) return el[k] && el[k].checked; }
+  function run() { try {
+    if (location.pathname.indexOf('/f/') !== 0 || !/[?&]step=step_outro/.test(location.search)) return;
+    if (!document.querySelector('p[data-bkb-consent-line]')) return;
+    var c = document.querySelectorAll('main input[type="checkbox"]'); if (!c.length) return;
+    if (c[0] !== lastEl) { lastEl = c[0]; tries = 0; }
+    var off = false; for (var i = 0; i < c.length; i++) if (c[i].checked && inner(c[i]) === false) off = true;
+    if (!off) { tries = 0; return; }
+    if (tries >= 5) return; tries++;
+    if (c[0].checked) c[0].checked = false;
+    c[0].click();
+  } catch (e) {} }
+  setInterval(run, 400); addEventListener('pageshow', function () { setTimeout(run, 50); }); run();
+} catch (e) {} })();
