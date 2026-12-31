@@ -371,7 +371,12 @@
       p.dataset.bkbOrd = '1';
     }
     var eo = parseInt(es.style.order || '0', 10) || 0; cs.style.order = String(eo - 5); var tmb = document.getElementById('bkb-timer'); if (tmb && tmb.parentElement === p) tmb.style.order = '-100'; /* 2026-12-03: 할인 띠가 늦게 끼어들어도 순서 유지 */
-    if (!isMem) { var gb = document.getElementById('bkbg-ban'); if (gb && gb.parentElement !== cs) cs.insertBefore(gb, cs.firstChild); clear(); return; }
+    if (!isMem) { var gb = document.getElementById('bkbg-ban'); if (gb && gb.parentElement !== cs) cs.insertBefore(gb, cs.firstChild); clear();
+      /* 2026-12-31: 비회원에게도 쿠폰 코드 칸과 '적용' 버튼을 안 보임 (코드는 공개한 적 없음, 칸은 지우지 않고 숨기기만) */
+      var ci = document.querySelector('input[placeholder="할인 쿠폰 코드"]'), cr = ci;
+      while (cr && cr !== cs && !cr.querySelector('button')) cr = cr.parentElement;
+      if (cr && cr !== cs && !cr.querySelector('#bkbg-box') && !cr.contains(ch)) hide(cr); else if (ci) hide(ci);
+      return; }
     var I = info();
     if (!I) { clear(); if (!applied()) hide(cs); return; } /* 2026-12-31: 쓸 쿠폰이 없는 회원에게는 빈 코드 칸을 안 보임 */
     if (cs.hasAttribute('data-bkb-hid')) { cs.style.display = ''; cs.removeAttribute('data-bkb-hid'); }
