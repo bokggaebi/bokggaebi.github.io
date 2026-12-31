@@ -46,6 +46,27 @@
   setInterval(function () { var u = location.pathname + location.search; if (u !== last) { last = u; check(); } }, 200);
 })();
 
+/* ── 회원가입만 하면 쿠폰팩 지급 (2026-12-31) ──
+   예전: 가입 + 카카오 채널 추가를 확인해야 쿠폰. 지금: 가입만 하면 바로.
+   채널 확인 화면(free.bokggaebi.com/mchk)으로 보내는 GTM 동작은 '건너뜀' 표시로 멈추고, 회원이면 쿠폰 기록을 여기서 만듦.
+   1인 1회(결제 0건 3,000원·1건 2,000원·2건 이상 없음)는 아래 __bkbOrderGate가 그대로 맡음. 지우면 예전 방식으로 돌아감 */
+(function () {
+  if (window.__bkbJoinCoupon) return; window.__bkbJoinCoupon = 1;
+  function mem() {
+    try { var a = document.querySelectorAll('script'); for (var i = 0; i < a.length; i++) { var c = a[i].textContent || ''; if (c.indexOf('currentMember') > -1 && /currentMember\\?"\s*:\s*\{\s*\\?"name\\?"\s*:\s*\\?"[^"\\]+/.test(c)) return true; } } catch (e) {}
+    return false;
+  }
+  function run() {
+    try {
+      sessionStorage.setItem('bkb_ch_skip', '1');
+      if (localStorage.getItem('bkb_test') === '1' || localStorage.getItem('bkb_welcome') || localStorage.getItem('bkb_welcome_orig') || !mem()) return;
+      localStorage.setItem('bkb_welcome', JSON.stringify({ issuedAt: Date.now(), member: true, join: 1 }));
+      localStorage.setItem('bkb_pack_new', '1');
+    } catch (e) {}
+  }
+  run(); document.addEventListener('DOMContentLoaded', run); var n = 0, iv = setInterval(function () { run(); if (++n > 20) clearInterval(iv); }, 500);
+})();
+
 /* ── 비회원 결제 화면: 가입 유도 (회원 화면과 같은 모양, 누르는 곳은 노란 버튼 하나) ── */
 (function () {
   if (window.__bkbGuestPay) return; window.__bkbGuestPay = 1;
@@ -83,6 +104,7 @@
   function clearM() { var e = document.getElementById('bkbm-box'); if (e) e.remove(); }
   function memberBtn() {
     var skip = false; try { skip = localStorage.getItem('bkb_test') === '1'; } catch (e) {}
+    clearM(); return; /* 2026-12-31: 가입만 하면 쿠폰이 나오므로 채널 추가 상자는 안 보임 */
     if (welcome() || skip) { clearM(); return; }
     if (document.getElementById('bkbm-box')) return;
     var es = leaf('이메일'); if (!es) return;
@@ -351,7 +373,8 @@
     var eo = parseInt(es.style.order || '0', 10) || 0; cs.style.order = String(eo - 5); var tmb = document.getElementById('bkb-timer'); if (tmb && tmb.parentElement === p) tmb.style.order = '-100'; /* 2026-12-03: 할인 띠가 늦게 끼어들어도 순서 유지 */
     if (!isMem) { var gb = document.getElementById('bkbg-ban'); if (gb && gb.parentElement !== cs) cs.insertBefore(gb, cs.firstChild); clear(); return; }
     var I = info();
-    if (!I) { clear(); return; }
+    if (!I) { clear(); if (!applied()) hide(cs); return; } /* 2026-12-31: 쓸 쿠폰이 없는 회원에게는 빈 코드 칸을 안 보임 */
+    if (cs.hasAttribute('data-bkb-hid')) { cs.style.display = ''; cs.removeAttribute('data-bkb-hid'); }
     var ok = applied();
     hide(document.getElementById('bkb-pack'));
     hide(document.getElementById('bkb-hint'));
@@ -1298,16 +1321,16 @@ setInterval(ensure,800);ensure();
   if (window.__bkbNyBand) return; window.__bkbNyBand = 1;
   var PID = 'cmvhqug0z000508l8wp4ebadw';
   var END = Date.UTC(2026, 11, 31, 15, 0, 0); /* = 2027-01-01 00:00 KST */
-  var HTML = '<span style="margin-right:6px">⏰ 새해맞이 특가</span>' +
-    '<s style="opacity:.75;font-weight:400;margin-right:5px">26,900원</s>' +
-    '<b style="color:#ffe14d;margin-right:4px">30%</b><b style="font-size:15px">18,900원</b>';
+  var HTML = '<span style="margin-right:6px">⏰ 신년 특가</span>' +
+    '<s style="opacity:.75;font-weight:400;margin-right:5px">75,000원</s>' +
+    '<b style="color:#ffe14d;margin-right:4px">64%</b><b style="font-size:15px">26,900원</b>';
   var CSS = 'box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;white-space:nowrap;' +
     'height:38px;padding:0 12px;border-radius:10px;background:linear-gradient(90deg,#c8102e,#ff4b2b);color:#fff;' +
     'font-size:13px;font-weight:600;letter-spacing:-.02em;box-shadow:0 4px 14px rgba(200,16,46,.35);pointer-events:none;';
   function rm(id) { var e = document.getElementById(id); if (e) e.remove(); }
-  var HTML_S = '<span style="margin-right:5px">⏰ 새해맞이 특가</span>' +
-    '<s style="opacity:.75;font-weight:400;margin-right:4px">26,900원</s>' +
-    '<b style="color:#ffe14d;margin-right:3px">30%</b><b style="font-size:14px">18,900원</b>';
+  var HTML_S = '<span style="margin-right:5px">⏰ 신년 특가</span>' +
+    '<s style="opacity:.75;font-weight:400;margin-right:4px">75,000원</s>' +
+    '<b style="color:#ffe14d;margin-right:3px">64%</b><b style="font-size:14px">26,900원</b>';
   function make(id, extra, html) { var d = document.createElement('div'); d.id = id; d.style.cssText = CSS + extra; d.innerHTML = html || HTML; return d; }
   function run() {
     var on = location.pathname.indexOf('/f/' + PID) > -1 && Date.now() < END;
@@ -1329,7 +1352,7 @@ setInterval(ensure,800);ensure();
     if (on && step === 'step_outro') {
       var hs = document.querySelectorAll('main header');
       for (var j = 0; j < hs.length; j++) { if ((hs[j].textContent || '').indexOf('결제하기') > -1) { hd = hs[j]; break; } }
-      if (hd && (document.querySelector('main') || document.body).textContent.indexOf('18,900원') < 0) hd = null; /* 가격이 26,900원이 아니면 띠를 안 보임 */
+      if (hd && (document.querySelector('main') || document.body).textContent.indexOf('26,900원') < 0) hd = null; /* 가격이 26,900원이 아니면 띠를 안 보임 */
     }
     if (hd) {
       var b = document.getElementById('bkb-nyband-b');
@@ -1414,4 +1437,10 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
     c[0].click();
   } catch (e) {} }
   setInterval(run, 400); addEventListener('pageshow', function () { setTimeout(run, 50); }); run();
+} catch (e) {} })();
+
+/* 팝업 그림의 설명 글(화면 읽어 주는 기능용)을 되돌린 가격에 맞춤 (2026-12-31) */
+(function () { try {
+  var M = { 'ny_open_pop.jpg': '새해맞이 오픈 이벤트 전 품목 58% 할인', 'ny_dec_pop.jpg': '2027 신년사주 신년 특가 26,900원' }, n = 0;
+  var iv = setInterval(function () { var p = document.getElementById('bkb-pop'); if (p) { var a = p.querySelectorAll('img'); for (var i = 0; i < a.length; i++) for (var k in M) if ((a[i].src || '').indexOf(k) > -1 && a[i].alt !== M[k]) a[i].alt = M[k]; } if (++n > 60) clearInterval(iv); }, 500);
 } catch (e) {} })();
