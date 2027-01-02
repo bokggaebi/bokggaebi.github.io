@@ -1576,3 +1576,17 @@ try { var bkbNv = document.createElement('meta'); bkbNv.name = 'naver-site-verif
   new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('input', sched, true); setInterval(sched, 700); sched();
 } catch (e) {} })();
+
+/* ── 카드 창에서 나오면 예전 모양 결제 화면(/order/…/pay) 대신 원래 결제 화면으로 돌려보냄 (2027-01-02) ── 이 덩어리를 지우면 예전으로 돌아감 ── */
+(function () { try {
+  if (window.__bkbPay3) return; window.__bkbPay3 = 1;
+  function saved(pid) { try { var o = JSON.parse(localStorage.getItem('funnel-progress') || '{}')[pid]; return !!(o && o.formData); } catch (e) { return false; } }
+  function back() {
+    var m = location.pathname.match(/^\/order\/([^\/]+)\/pay\/?$/); if (!m || window.__bkbPay3Go) return;
+    var pid = new URLSearchParams(location.search).get('productId') || '', mine = null;
+    try { mine = sessionStorage.getItem('checkout:' + m[1]); } catch (e) {}
+    if (!mine || !/^[a-z0-9]{20,40}$/.test(pid) || !saved(pid)) return;
+    window.__bkbPay3Go = 1; location.replace('/f/' + pid + '?step=step_outro');
+  }
+  back(); setInterval(back, 300);
+} catch (e) {} })();
